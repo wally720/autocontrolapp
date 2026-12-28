@@ -4,7 +4,7 @@ import { useExpenses } from '../hooks/useExpenses';
 import { useNotification } from '../context/NotificationContext';
 import { getLocalDate } from '../utils/dateUtils';
 import { CATEGORY_FUEL, CATEGORIES } from '../utils/constants';
-import { DEFAULT_FUEL_TYPE, FUEL_TYPE_OPTIONS } from '../utils/fuelTypeUtils';
+import { DEFAULT_FUEL_TYPE, FUEL_TYPE_OPTIONS, getFuelTypeOption } from '../utils/fuelTypeUtils';
 import { FaPlus, FaPen } from 'react-icons/fa';
 import PaletteSelector from '../components/PaletteSelector';
 import './ExpenseForm.css';
@@ -133,14 +133,17 @@ const ExpenseForm = () => {
         {isFuel && (
           <div className="field">
             <label htmlFor="fuel-type">Tipo</label>
-            <select id="fuel-type" aria-label="Tipo de combustible" value={fuelType}
-              onChange={e => setFuelType(e.target.value)}>
-              {FUEL_TYPE_OPTIONS.map(option => (
-                <option key={option.value} value={option.value}>
-                  {option.label === option.tooltip ? option.label : `${option.label} (${option.tooltip})`}
-                </option>
-              ))}
-            </select>
+            <div className="fuel-picker">
+              <span aria-hidden="true">{getFuelTypeOption(fuelType).label}</span>
+              <select id="fuel-type" aria-label="Tipo de combustible" value={fuelType}
+                onChange={e => setFuelType(e.target.value)}>
+                {FUEL_TYPE_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label === option.tooltip ? option.label : `${option.label} (${option.tooltip})`}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         )}
       </div>

@@ -42,6 +42,22 @@
     .field { display: grid; align-content: start; gap: 4px; min-width: 0; }
     .fuel-fields .field { grid-template-rows: 1fr auto; align-items: end; }
     .fuel-fields .field > label { font-size: .75rem; }
+    .fuel-picker {
+      position: relative;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 0 8px;
+      min-height: var(--touch-target);
+      background: var(--color-bg-elevated);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+    }
+    .fuel-picker::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .fuel-picker select { position: absolute; inset: 0; height: 100%; opacity: 0; }
+    .fuel-picker:focus-within { outline: 2px solid var(--color-primary-strong); outline-offset: 2px; }
     .field input, .field select, .field textarea { width: 100%; min-width: 0; padding: 4px 8px; }
     .field input::placeholder { color: var(--color-text-muted); opacity: 1; }
     .field textarea { padding: 8px; resize: vertical; }
