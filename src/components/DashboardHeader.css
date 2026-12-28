@@ -9,7 +9,7 @@
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
-.dashboard-header > div { padding-bottom: 8px; max-width: 64%; overflow-wrap: anywhere; }
+.dashboard-header > div { flex: none; padding-bottom: 8px; max-width: 64%; overflow-wrap: anywhere; }
 .dashboard-header h2 { color: var(--color-text-muted); margin: 0; font-weight: 400; font-size: .8125rem; }
 .dashboard-header strong { display: block; font-size: clamp(1.4rem, 4vw, 2.75rem); letter-spacing: -.035em; line-height: 1.15; margin: 4px 0 8px; }
 .dashboard-header a { display: grid; align-content: center; width: fit-content; min-height: 44px; font-size: .875rem; text-decoration: none; }

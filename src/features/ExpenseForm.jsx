@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { parseExpenseAmount } from '../utils/expenseAmount';
 import { useExpenses } from '../hooks/useExpenses';
 import { useNotification } from '../context/NotificationContext';
 import { getLocalDate } from '../utils/dateUtils';
@@ -46,8 +47,14 @@ const ExpenseForm = () => {
       return;
     }
 
+    const parsedAmount = parseExpenseAmount(amount);
+    if (parsedAmount === null) {
+      showNotification('Ingresá un monto positivo, por ejemplo 125.000 o 125.000,50.', 'error');
+      return;
+    }
+
     const newExpense = {
-      amount: parseFloat(amount),
+      amount: parsedAmount,
       category,
       date,
       notes: notes,
@@ -92,7 +99,7 @@ const ExpenseForm = () => {
         <label htmlFor="amount">Monto</label>
         <div className="amount-reading">
           <span className="currency" aria-hidden="true">$</span>
-          <input id="amount" type="number" inputMode="numeric" placeholder="125.000"
+          <input id="amount" type="text" inputMode="decimal" placeholder="125.000"
             required value={amount} onChange={e => setAmount(e.target.value)} />
           <FaPen className="edit" aria-hidden="true" />
         </div>
@@ -129,7 +136,9 @@ const ExpenseForm = () => {
             <select id="fuel-type" aria-label="Tipo de combustible" value={fuelType}
               onChange={e => setFuelType(e.target.value)}>
               {FUEL_TYPE_OPTIONS.map(option => (
-                <option key={option.value} value={option.value} title={option.tooltip}>{option.label}</option>
+                <option key={option.value} value={option.value}>
+                  {option.label === option.tooltip ? option.label : `${option.label} (${option.tooltip})`}
+                </option>
               ))}
             </select>
           </div>
