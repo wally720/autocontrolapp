@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseExpenseAmount } from './expenseAmount.js';
+import { parseExpenseAmount, acceptAmountEdit } from './expenseAmount.js';
+
+test('typing or pasting text never replaces the current numeric draft', () => {
+  assert.equal(acceptAmountEdit('', 'sda'), '');
+  for (const invalid of ['12a', '12 34', '1e5', '-12', '$125.000', '12..', '1,,2', '12,3.4']) {
+    assert.equal(acceptAmountEdit('12', invalid), '12');
+  }
+  for (const numeric of ['', '1', '125.', '125.0', '125.000', '125.000,', '125.000,50', '12.50']) {
+    assert.equal(acceptAmountEdit('12', numeric), numeric);
+  }
+});
 
 test('retains ungrouped amounts and accepts grouped pesos without truncation', () => {
   assert.equal(parseExpenseAmount('95000'), 95000);

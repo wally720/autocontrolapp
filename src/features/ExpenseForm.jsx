@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { parseExpenseAmount } from '../utils/expenseAmount';
+import { acceptAmountEdit, parseExpenseAmount } from '../utils/expenseAmount';
 import { useExpenses } from '../hooks/useExpenses';
 import { useNotification } from '../context/NotificationContext';
 import { getLocalDate } from '../utils/dateUtils';
@@ -100,7 +100,7 @@ const ExpenseForm = () => {
         <div className="amount-reading">
           <span className="currency" aria-hidden="true">$</span>
           <input id="amount" type="text" inputMode="decimal" placeholder="125.000"
-            required value={amount} onChange={e => setAmount(e.target.value)} />
+            required value={amount} onChange={e => setAmount(acceptAmountEdit(amount, e.target.value))} />
           <FaPen className="edit" aria-hidden="true" />
         </div>
       </div>

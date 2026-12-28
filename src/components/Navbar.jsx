@@ -41,6 +41,10 @@ const Navbar = () => {
 
       {currentUser && userProfile?.status === 'approved' && (
         <>
+          <div className="primary-navigation" onClick={() => { menu.current.open = false; }}>
+            <NavLink to="/" end><FaTachometerAlt aria-hidden="true" /> Gastos</NavLink>
+            <NavLink to="/reports"><FaChartPie aria-hidden="true" /> Reportes</NavLink>
+          </div>
           <VehicleSwitcher />
           <details className="nav-menu" ref={menu} onKeyDown={event => {
             if (event.key === 'Escape') {
@@ -54,14 +58,6 @@ const Navbar = () => {
             }}>
               <small>Auto Gasto PRO · v{APP_VERSION}</small>
               <div className="navbar-links">
-                <NavLink to="/">
-                  <FaTachometerAlt />
-                  <span>Dashboard</span>
-                </NavLink>
-                <NavLink to="/reports">
-                  <FaChartPie />
-                  <span>Reportes</span>
-                </NavLink>
                 {userProfile?.role === 'admin' && (
                   <NavLink to="/admin">
                     <FaUserShield />

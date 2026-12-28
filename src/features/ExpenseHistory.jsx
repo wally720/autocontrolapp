@@ -2,9 +2,8 @@
 import { useState } from 'react';
 import { useExpenses } from '../hooks/useExpenses';
 import {
-  FaChartBar, FaTrash, FaQuestionCircle, FaChevronDown
+  FaTrash, FaQuestionCircle, FaChevronDown
 } from 'react-icons/fa';
-import { Link } from 'react-router-dom';
 import { categoryIcons } from '../utils/categoryIcons';
 import { getExpenseVehicleDetailDisplays } from '../utils/expenseDisplayUtils';
 import { getExpenseFuelTypeDisplay } from '../utils/fuelTypeUtils';
@@ -74,11 +73,8 @@ const ExpenseHistory = () => {
         onCancel={cancelDelete}
       />
       <div className="history-header">
-        <div>
-          <h2>Historial</h2>
-          <small>{expenses.length} registros</small>
-        </div>
-        <Link to="/reports"><FaChartBar aria-hidden="true" /> Reportes</Link>
+        <h2>Historial</h2>
+        <small>{expenses.length} registros</small>
       </div>
       {!expenses.length && <p>No hay gastos registrados para este vehículo.</p>}
       {currentRecords.map(expense => {

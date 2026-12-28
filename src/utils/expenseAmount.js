@@ -1,3 +1,9 @@
+// Durante la edición se permiten separadores incompletos. Al guardar, parseExpenseAmount valida el importe completo.
+export function acceptAmountEdit(previous, next) {
+  return next === '' || /^\d+(?:\.\d+)*(?:\.|,\d{0,2})?$/.test(next)
+    ? next : previous;
+}
+
 // El punto agrupa miles en 125.000; los teclados decimales también pueden enviar 12.50.
 export function parseExpenseAmount(value) {
   const text = value.trim();

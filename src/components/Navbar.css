@@ -49,3 +49,40 @@
   .navbar-title { font-size: .8125rem; }
   .navbar-logo-placeholder { width: 24px; height: 24px; }
 }
+
+.primary-navigation {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-right: auto;
+}
+.primary-navigation a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 20px;
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+.primary-navigation svg { color: var(--color-accent); }
+.primary-navigation a:hover { background: var(--color-surface-soft); }
+.primary-navigation a.active { background: var(--color-accent); color: var(--color-bg); }
+.primary-navigation .active svg { color: inherit; }
+@media (max-width: 800px) {
+  .primary-navigation { order: 1; flex-basis: 100%; }
+  .primary-navigation a { padding-inline: 4px; }
+  .navbar { border: 0; padding-bottom: 0; }
+  .navbar + main { padding-top: 8px; }
+}
+
+@media (min-width: 801px) {
+  .primary-navigation a { min-width: clamp(144px, 15vw, 200px); min-height: 48px; font-size: 1.0625rem; }
+}
