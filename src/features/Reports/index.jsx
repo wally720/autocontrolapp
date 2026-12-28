@@ -1,10 +1,10 @@
 // src/features/Reports/index.jsx
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useExpenses } from '../../hooks/useExpenses';
-import { getLocalDate } from '../../utils/dateUtils';
+import { getLocalDate, parseLocalDate } from '../../utils/dateUtils';
 import { generateCSV, downloadCSV } from '../../utils/csvUtils';
 import { prepareExpenseCsvData } from '../../utils/expenseExportUtils.js';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import MonthlyEvolution from './MonthlyEvolution';
 import CategoryDistribution from './CategoryDistribution';
 import MaintenanceLog from './MaintenanceLog';
@@ -12,22 +12,26 @@ import AverageByCategory from './AverageByCategory';
 import MonthlyComparison from './MonthlyComparison';
 import FuelEfficiency from './FuelEfficiency';
 import ExpenseDetail from './ExpenseDetail';
+import VehicleContext from '../../context/VehicleContext';
 import { useNotification } from '../../context/NotificationContext';
 import {
-  FaChartLine, FaChartPie, FaTools, FaFileCsv, FaCalculator, FaExchangeAlt, FaGasPump, FaFileInvoiceDollar
-} from 'react-icons/fa';
+  FiActivity, FiArrowRight, FiCalendar, FiColumns, FiDownload, FiList, FiPercent,
+  FiPieChart, FiTool, FiTrendingUp, FiTruck
+} from 'react-icons/fi';
 import { formatCurrency } from '../ExpenseHistory';
 import './Reports.css';
 
-const REPORT_TABS = [
-  { id: 'efficiency', label: 'Eficiencia', icon: FaGasPump },
-  { id: 'detail', label: 'Detalle', icon: FaFileInvoiceDollar },
-  { id: 'comparison', label: 'Comparativa', icon: FaExchangeAlt },
-  { id: 'monthly', label: 'Evolución Mensual', icon: FaChartLine },
-  { id: 'category', label: 'Distribución', icon: FaChartPie },
-  { id: 'average', label: 'Promedios', icon: FaCalculator },
-  { id: 'log', label: 'Mantenimiento', icon: FaTools }
+const REPORT_OPTIONS = [
+  { id: 'efficiency', label: 'Eficiencia', icon: FiActivity, component: FuelEfficiency },
+  { id: 'detail', label: 'Detalle', icon: FiList, component: ExpenseDetail },
+  { id: 'comparison', label: 'Comparativa', icon: FiColumns, component: MonthlyComparison },
+  { id: 'monthly', label: 'Evolución mensual', icon: FiTrendingUp, component: MonthlyEvolution },
+  { id: 'category', label: 'Distribución', icon: FiPieChart, component: CategoryDistribution },
+  { id: 'average', label: 'Promedios', icon: FiPercent, component: AverageByCategory },
+  { id: 'log', label: 'Mantenimiento', icon: FiTool, component: MaintenanceLog }
 ];
+
+const dateLabel = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const REPORTS_WITH_KPIS = new Set(['detail', 'category', 'average']);
 
@@ -107,9 +111,12 @@ const buildReportKpis = (filteredExpenses, startDate, endDate) => {
 const Reports = () => {
   const { expenses, loading } = useExpenses();
   const { showNotification } = useNotification();
+  const { selectedVehicle } = useContext(VehicleContext);
+  const periodControl = useRef(null);
+  const startDateControl = useRef(null);
   const [searchParams] = useSearchParams();
   const initialReport = searchParams.get('report') === 'detail' ? 'detail' : 'efficiency';
-  const [activeReport, setActiveReport] = useState(initialReport); // Default to new report
+  const [activeReport, setActiveReport] = useState(initialReport);
   const [selectedPeriod, setSelectedPeriod] = useState('current-month');
   const [customRange, setCustomRange] = useState(() => getPeriodRange('current-month'));
 
@@ -161,135 +168,125 @@ const Reports = () => {
     setCustomRange(previous => ({ ...previous, [field]: value }));
   };
 
-  const sharedReportProps = {
-    expenses: filteredExpenses,
-    loading,
-    globalRange: activeRange
-  };
-
-  const renderReport = () => {
-    switch (activeReport) {
-      case 'efficiency':
-        return <FuelEfficiency {...sharedReportProps} />;
-      case 'detail':
-        return <ExpenseDetail {...sharedReportProps} />;
-      case 'comparison':
-        return <MonthlyComparison {...sharedReportProps} />;
-      case 'monthly':
-        return <MonthlyEvolution {...sharedReportProps} />;
-      case 'category':
-        return <CategoryDistribution {...sharedReportProps} />;
-      case 'average':
-        return <AverageByCategory {...sharedReportProps} />;
-      case 'log':
-        return <MaintenanceLog {...sharedReportProps} />;
-      default:
-        return <FuelEfficiency {...sharedReportProps} />;
-    }
-  };
+  const activeOption = REPORT_OPTIONS.find(option => option.id === activeReport);
+  const { component: ActiveReport, icon: ActiveIcon } = activeOption;
+  const { startDate, endDate } = activeRange;
+  const rangeIncomplete = !startDate || !endDate;
+  const rangeReversed = !rangeIncomplete && startDate > endDate;
+  const empty = rangeIncomplete || rangeReversed || filteredExpenses.length === 0;
+  const emptyTitle = rangeIncomplete ? 'Faltan fechas'
+    : rangeReversed ? 'Revisá el orden de las fechas'
+      : !selectedVehicle ? 'No hay un vehículo seleccionado'
+        : expenses.length ? 'No hay gastos en estas fechas' : 'Todavía no hay gastos';
+  const emptyHint = rangeIncomplete ? 'Elegí una fecha de inicio y una de cierre.'
+    : rangeReversed ? 'La fecha de inicio no puede ser posterior a la de cierre.'
+      : !selectedVehicle ? 'Elegí un vehículo en la barra superior, si tenés alguno asignado.'
+        : expenses.length ? 'Elegí un periodo más amplio o probá con otras fechas.'
+          : 'Cuando registres un gasto en este vehículo, vas a poder analizarlo acá.';
+  const canExport = !loading && expenses.length > 0;
 
   return (
-    <div className="reports-container">
-      <div className="report-buttons" role="tablist" aria-label="Tipos de reporte">
-        {REPORT_TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={activeReport === id}
-            className={activeReport === id ? 'active' : ''}
-            onClick={() => setActiveReport(id)}
-          >
-            <Icon />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+    <section className="reports-container" aria-labelledby="reports-title">
+      <header className="reports-heading">
+        <h1 id="reports-title">Reportes</h1>
+        <p><FiTruck aria-hidden="true" /> {selectedVehicle ? `Vehículo · ${selectedVehicle}` : 'Sin vehículo seleccionado'}</p>
+      </header>
 
-      <section className="reports-period-panel" aria-labelledby="period-title">
-        <div className="reports-period-panel__header">
-          <div>
-            <span className="reports-eyebrow">Periodo global</span>
-            <h4 id="period-title">Filtro de análisis</h4>
-            <p>Todos los reportes usan este rango como base del cálculo.</p>
+      <div className="reports-workspace">
+        <fieldset className="reports-picker">
+          <legend>Tipo de reporte</legend>
+          <div className="reports-options">
+            {REPORT_OPTIONS.map(({ id, label, icon: Icon }) => (
+              <label className="reports-option" key={id}>
+                <input type="radio" name="report-type" value={id} checked={activeReport === id} onChange={() => setActiveReport(id)} />
+                <span><Icon aria-hidden="true" /> {label}</span>
+              </label>
+            ))}
           </div>
-          <div className="reports-period-summary" aria-live="polite">
-            {activeRange.startDate || 'Sin inicio'} <span>→</span> {activeRange.endDate || 'Sin cierre'}
-          </div>
+        </fieldset>
+
+        <div className="reports-results">
+          <section className="reports-period-panel" aria-label="Periodo de análisis">
+            <label className="reports-field" htmlFor="report-period">
+              <span>Periodo</span>
+              <select id="report-period" ref={periodControl} value={selectedPeriod} onChange={handlePeriodChange}>
+                {PERIOD_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+            {selectedPeriod === 'custom' ? (
+              <div className="reports-date-fields" role="group" aria-label="Fechas personalizadas">
+                <label className="reports-field" htmlFor="report-start-date">
+                  <span>Desde</span>
+                  <input id="report-start-date" ref={startDateControl} type="date" value={startDate} aria-invalid={rangeReversed}
+                    onChange={event => handleCustomDateChange('startDate', event.target.value)} />
+                </label>
+                <label className="reports-field" htmlFor="report-end-date">
+                  <span>Hasta</span>
+                  <input id="report-end-date" type="date" value={endDate} aria-invalid={rangeReversed}
+                    onChange={event => handleCustomDateChange('endDate', event.target.value)} />
+                </label>
+              </div>
+            ) : (
+              <button className="reports-dates-button" type="button" onClick={() => {
+                setSelectedPeriod('custom');
+                requestAnimationFrame(() => startDateControl.current?.focus());
+              }}>
+                <FiCalendar aria-hidden="true" />
+                <span><strong>Editar fechas</strong><small>{dateLabel.formatRange(parseLocalDate(startDate), parseLocalDate(endDate))}</small></span>
+              </button>
+            )}
+          </section>
+
+          <section className="report-content" aria-labelledby="active-report-title" aria-busy={loading}>
+            <h2 id="active-report-title"><ActiveIcon aria-hidden="true" /> {activeOption.label}</h2>
+            {loading ? <p className="report-state" role="status">Cargando gastos del vehículo…</p> : empty ? (
+              <div className="reports-empty">
+                <div className="reports-empty-mark" aria-hidden="true"><ActiveIcon /></div>
+                <div>
+                  <h3>{emptyTitle}</h3>
+                  <p>{emptyHint}</p>
+                  {!rangeIncomplete && !rangeReversed && selectedVehicle && (expenses.length ? (
+                    <button className="reports-action" type="button" onClick={() => periodControl.current?.focus()}>
+                      Cambiar periodo <FiArrowRight aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <Link className="reports-action" to="/">Ir a Gastos <FiArrowRight aria-hidden="true" /></Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <>
+                {shouldShowKpis && (
+                  <dl className="reports-ledger" aria-label="Indicadores del periodo">
+                    <div><dt>Total del periodo</dt><dd>{formatCurrency(kpis.total)}</dd></div>
+                    <div><dt>Gastos registrados</dt><dd>{kpis.count}</dd></div>
+                    <div><dt>Mayor gasto por categoría</dt><dd>{kpis.topCategory?.[0] || 'Sin categoría'}</dd>
+                      {kpis.topCategory && <dd className="reports-caption">{formatCurrency(kpis.topCategory[1])}</dd>}</div>
+                    <div><dt>Promedio mensual aprox.</dt><dd>{formatCurrency(kpis.averageMonthly)}</dd></div>
+                  </dl>
+                )}
+                <ActiveReport expenses={filteredExpenses} />
+              </>
+            )}
+          </section>
+
+          <footer className="report-export-panel">
+            <div>
+              <h2>Historial en CSV</h2>
+              <p id="report-export-scope">Incluye todos los gastos del vehículo, sin aplicar los filtros del reporte.</p>
+              {!loading && !canExport && <p>No hay gastos para descargar.</p>}
+            </div>
+            <button type="button" className="export-button" onClick={handleExportCSV} disabled={!canExport}
+              aria-describedby="report-export-scope">
+              <FiDownload aria-hidden="true" /> Descargar CSV
+            </button>
+          </footer>
         </div>
-
-        <div className="reports-period-controls">
-          <label className="reports-filter-field" htmlFor="report-period">
-            <span>Vista rápida</span>
-            <select id="report-period" value={selectedPeriod} onChange={handlePeriodChange}>
-              {PERIOD_OPTIONS.map(option => (
-                <option key={option.value} value={option.value}>{option.label}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="reports-filter-field" htmlFor="report-start-date">
-            <span>Desde</span>
-            <input
-              id="report-start-date"
-              type="date"
-              value={activeRange.startDate}
-              onChange={(event) => handleCustomDateChange('startDate', event.target.value)}
-            />
-          </label>
-
-          <label className="reports-filter-field" htmlFor="report-end-date">
-            <span>Hasta</span>
-            <input
-              id="report-end-date"
-              type="date"
-              value={activeRange.endDate}
-              onChange={(event) => handleCustomDateChange('endDate', event.target.value)}
-            />
-          </label>
-        </div>
-      </section>
-
-      {shouldShowKpis && (
-        <section className="reports-kpi-grid" aria-label="Indicadores del periodo seleccionado">
-          <article className="reports-kpi-card reports-kpi-card--primary">
-            <span>Total del periodo</span>
-            <strong>{loading ? '...' : formatCurrency(kpis.total)}</strong>
-          </article>
-          <article className="reports-kpi-card">
-            <span>Gastos registrados</span>
-            <strong>{loading ? '...' : kpis.count}</strong>
-          </article>
-          <article className="reports-kpi-card">
-            <span>Categoría mayor</span>
-            <strong>{kpis.topCategory ? kpis.topCategory[0] : 'Sin datos'}</strong>
-            <small>{kpis.topCategory ? formatCurrency(kpis.topCategory[1]) : 'No hay gastos en el rango'}</small>
-          </article>
-          <article className="reports-kpi-card">
-            <span>Promedio mensual aprox.</span>
-            <strong>{loading ? '...' : formatCurrency(kpis.averageMonthly)}</strong>
-          </article>
-        </section>
-      )}
-
-      <div className="report-content">
-        {renderReport()}
       </div>
-
-      <section className="report-export-panel" aria-labelledby="export-title">
-        <div>
-          <span className="reports-eyebrow">Salida de datos</span>
-          <h4 id="export-title">Exportar Datos</h4>
-          <p>Descargue todos los gastos del vehículo seleccionado en formato CSV.</p>
-        </div>
-        <button className="export-button" onClick={handleExportCSV} disabled={loading}>
-          <FaFileCsv />
-          {loading ? 'Cargando datos...' : 'Descargar CSV'}
-        </button>
-      </section>
-    </div>
+    </section>
   );
 };
 
 export default Reports;
-

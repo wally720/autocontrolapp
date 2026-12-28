@@ -1,12 +1,8 @@
 // src/features/Reports/AverageByCategory.jsx
-import { useExpenses } from '../../hooks/useExpenses';
 import { formatCurrency } from '../ExpenseHistory';
-import './ReportTable.css';
+import ReportTable from './ReportTable';
 
-const AverageByCategory = ({ expenses: filteredExpenses, loading: externalLoading } = {}) => {
-  const { expenses, loading } = useExpenses();
-  const reportExpenses = filteredExpenses || expenses;
-  const isLoading = externalLoading ?? loading;
+const AverageByCategory = ({ expenses: reportExpenses }) => {
 
   const calculateAverages = () => {
     if (reportExpenses.length === 0) return [];
@@ -33,37 +29,15 @@ const AverageByCategory = ({ expenses: filteredExpenses, loading: externalLoadin
 
   const averageData = calculateAverages();
 
-  if (isLoading) {
-    return <p className="report-state">Cargando datos del reporte...</p>;
-  }
-
-  if (averageData.length === 0) {
-    return <p className="report-state">No hay gastos en el periodo seleccionado para calcular promedios por categoría.</p>;
-  }
-
   return (
     <section className="report-panel">
-      <h4>Gasto Promedio por Visita (por Categoría)</h4>
-      <div className="table-container">
-        <table className="report-table">
-          <thead>
-            <tr>
-              <th>Categoría</th>
-              <th>Número de Registros</th>
-              <th className="report-table__amount-heading">Gasto Promedio</th>
-            </tr>
-          </thead>
-          <tbody>
-            {averageData.map(({ category, average, count }) => (
-              <tr key={category}>
-                <td>{category}</td>
-                <td>{count}</td>
-                <td className="report-table__amount">{formatCurrency(average)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <h3>Gasto por registro</h3>
+      <ReportTable label="Gasto promedio por categoría"
+        columns={[{ title: 'Categoría' }, { title: 'Registros' }, { title: 'Promedio', amount: true }]}
+        rows={averageData.map(({ category, average, count }) => ({
+          id: category, cells: [category, count, formatCurrency(average)]
+        }))}
+      />
     </section>
   );
 };

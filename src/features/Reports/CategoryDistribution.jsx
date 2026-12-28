@@ -1,21 +1,18 @@
 // src/features/Reports/CategoryDistribution.jsx
 import { useMemo } from 'react';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { useExpenses } from '../../hooks/useExpenses';
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+import { formatCurrency } from '../ExpenseHistory';
 
 // Paleta de colores para el gráfico de torta
-const COLORS = ['#58a6ff', '#5eead4', '#f8c86b', '#ff9f6e', '#a78bfa', '#5ef0a3', '#7dd3fc', '#ff7a90', '#c084fc'];
+const COLORS = ['var(--color-accent)', 'var(--color-primary)', 'var(--color-success)', '#ff9f6e', '#a78bfa', '#67e8f9', '#c8d3e5', 'var(--color-danger)', '#c084fc'];
 const TOOLTIP_STYLE = {
-  backgroundColor: 'rgba(7, 11, 16, 0.96)',
-  border: '1px solid rgba(94, 234, 212, 0.34)',
-  borderRadius: '12px',
-  color: '#edf6ff'
+  backgroundColor: 'var(--color-bg)',
+  border: '1px solid var(--color-border)',
+  borderRadius: 'var(--radius-sm)',
+  color: 'var(--color-text)'
 };
 
-const CategoryDistribution = ({ expenses: filteredExpenses, loading: externalLoading } = {}) => {
-  const { expenses, loading } = useExpenses();
-  const reportExpenses = filteredExpenses || expenses;
-  const isLoading = externalLoading ?? loading;
+const CategoryDistribution = ({ expenses: reportExpenses }) => {
 
   // Procesar los datos para agruparlos por categoría de forma eficiente O(N)
   // Se utiliza useMemo para evitar cálculos innecesarios en cada renderizado
@@ -33,51 +30,41 @@ const CategoryDistribution = ({ expenses: filteredExpenses, loading: externalLoa
         }
         return acc;
       }, new Map()).values()
-    );
+    ).sort((a, b) => b.value - a.value);
   }, [reportExpenses]);
 
-  if (isLoading) {
-    return <p className="report-state">Cargando datos del reporte...</p>;
-  }
-
-  if (data.length === 0) {
-    return <p className="report-state">No hay gastos en el periodo seleccionado para distribuir por categoría.</p>;
-  }
+  const total = data.reduce((sum, entry) => sum + entry.value, 0);
 
   return (
-    <section className="report-panel">
-      <h4>Distribución de Gastos por Categoría</h4>
-      <div className="chart-shell">
-        <ResponsiveContainer width="100%" height={320}>
+    <section className="report-panel report-panel--distribution">
+      <h3>Participación por categoría</h3>
+      <div className="chart-shell distribution-donut">
+        <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie
-              data={data}
-              cx="50%"
-              cy="50%"
-              labelLine={false}
-              outerRadius={86}
-              innerRadius={44}
-              fill="#58a6ff"
-              dataKey="value"
-              nameKey="name"
-              stroke="rgba(7, 11, 16, 0.78)"
-              strokeWidth={2}
-              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-            >
+            <Pie data={data} dataKey="value" nameKey="name" outerRadius="97%" innerRadius="71%"
+              startAngle={90} endAngle={-270}
+              stroke="var(--color-bg-elevated)" strokeWidth={3} isAnimationActive={false}>
               {data.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
               ))}
             </Pie>
-            <Tooltip
-              contentStyle={TOOLTIP_STYLE}
-              itemStyle={{ color: '#edf6ff' }}
-              labelStyle={{ color: '#7dd3fc', fontWeight: 800 }}
-              formatter={(value) => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' }).format(value)}
-            />
-            <Legend wrapperStyle={{ color: '#a9b7c8', paddingTop: '0.5rem' }} />
+            <Tooltip contentStyle={TOOLTIP_STYLE} itemStyle={{ color: 'var(--color-text)' }} formatter={formatCurrency} />
           </PieChart>
         </ResponsiveContainer>
+        <div className="donut-center" aria-hidden="true">
+          <span>Total del periodo</span>
+          <strong>{formatCurrency(total)}</strong>
+        </div>
       </div>
+      <ul className="chart-legend" aria-label="Total y participación por categoría">
+        {data.map((entry, index) => (
+          <li key={entry.name}>
+            <span><i aria-hidden="true" style={{ '--series-color': COLORS[index % COLORS.length] }} />{entry.name}</span>
+            <strong>{formatCurrency(entry.value)}</strong>
+            <span className="distribution-share">{total ? (entry.value / total * 100).toFixed(1) : 0}%</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 };

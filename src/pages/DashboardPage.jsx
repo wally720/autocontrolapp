@@ -7,17 +7,9 @@ const DashboardPage = () => {
   return (
     <div>
       <DashboardHeader />
-      <div className="main-layout">
-        <div className="left-column">
-          <div className="feature-card">
-            <ExpenseForm />
-          </div>
-        </div>
-        <div className="right-column">
-          <div className="feature-card">
-            <ExpenseHistory />
-          </div>
-        </div>
+      <div className="dashboard-layout">
+        <ExpenseForm />
+        <ExpenseHistory />
       </div>
     </div>
   );

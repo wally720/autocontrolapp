@@ -1,16 +1,33 @@
 // src/components/DashboardHeader.jsx
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
+import VehicleContext from '../context/VehicleContext';
+import { vehicleDisplayName } from '../features/garage';
 import { useExpenses } from '../hooks/useExpenses';
 import { formatCurrency } from '../features/ExpenseHistory';
 import { isValidDateString } from '../utils/validationUtils';
 import { Link } from 'react-router-dom';
-import { FaCalendarAlt, FaChartLine, FaChevronRight, FaDollarSign } from 'react-icons/fa';
+import VehicleDrawing from './VehicleDrawing';
+import { getDashboardMetricDisplays } from './dashboardMetrics';
 import './DashboardHeader.css';
 
-const DashboardHeader = () => {
-  const { expenses, loading } = useExpenses();
+export const DashboardHeaderView = ({ expenses, loading, selectedVehicle, profile }) => {
+  const vehicleName = selectedVehicle ? vehicleDisplayName(selectedVehicle, profile) : 'Sin vehículo seleccionado';
+  const model = [profile?.brand, profile?.line].filter(Boolean).join(' ');
+  const seen = new Set([vehicleName.trim().toLowerCase()]);
+  const vehicleDetails = [model, profile?.year, selectedVehicle].filter((detail) => {
+    if (!detail) return false;
+    const key = String(detail).trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).join(' · ');
 
-  const currentMonthName = new Date().toLocaleString(undefined, { month: 'long' });
+  const { odometer, efficiency } = useMemo(
+    () => getDashboardMetricDisplays(expenses, loading),
+    [expenses, loading]
+  );
+
+  const currentMonthName = new Date().toLocaleString('es', { month: 'long', year: 'numeric' });
 
   const ahora = new Date();
   const mesActual = ahora.getMonth();
@@ -47,33 +64,41 @@ const DashboardHeader = () => {
 
   return (
     <section className="dashboard-header" aria-labelledby="dashboard-header-title">
-      <div className="header-left">
-        <p className="header-eyebrow">Panel operativo</p>
-        <h2 id="dashboard-header-title" className="header-title">Resumen Mensual</h2>
-        <div className="header-subtitle">
-          <FaCalendarAlt aria-hidden="true" />
-          <span>{currentMonthName}</span>
-        </div>
-      </div>
-      <div className="header-right">
-        <div className="total-panel">
-          <div className="total-label">
-            <FaDollarSign aria-hidden="true" />
-            <span>Total gastado este mes</span>
-          </div>
-          <div className="total-amount" aria-live="polite">
-            {loading ? 'Calculando...' : formatCurrency(monthlyTotal)}
-          </div>
-        </div>
-        <Link to="/reports?report=detail" className="prev-month-container prev-month-link" aria-label="Ver detalle de reportes del mes anterior">
-          <span className="prev-month-icon" aria-hidden="true"><FaChartLine /></span>
-          <span className="prev-month-label">Mes anterior</span>
-          <span className="prev-month-amount">{loading ? '...' : formatCurrency(prevMonthlyTotal)}</span>
-          <FaChevronRight className="prev-month-arrow" aria-hidden="true" />
+      <div className="dashboard-header__spend">
+        <h2 id="dashboard-header-title" aria-label={`Gasto de ${currentMonthName}`}>{currentMonthName}</h2>
+        <strong aria-live="polite">{loading ? 'Calculando...' : formatCurrency(monthlyTotal)}</strong>
+        <Link to="/reports?report=detail" aria-label="Ver detalle de reportes del mes anterior">
+          <span>Mes anterior ›</span>
+          {loading ? '...' : formatCurrency(prevMonthlyTotal)}
         </Link>
       </div>
+      <figure className="dashboard-header__vehicle">
+        <figcaption>
+          <b>{vehicleName}</b>
+          {selectedVehicle && vehicleDetails && <span>{vehicleDetails}</span>}
+        </figcaption>
+        <VehicleDrawing profile={profile} />
+      </figure>
+      <dl className="dashboard-header__metrics" aria-live="polite">
+        <div>
+          <dt>Último kilometraje</dt>
+          <dd>{odometer}</dd>
+        </div>
+        <div>
+          <dt>Rendimiento promedio</dt>
+          <dd>{efficiency}</dd>
+        </div>
+      </dl>
     </section>
   );
+};
+
+const DashboardHeader = () => {
+  const { expenses, loading } = useExpenses();
+  const { selectedVehicle, vehicleDetails } = useContext(VehicleContext);
+  const profile = vehicleDetails.get(selectedVehicle)?.profile;
+
+  return <DashboardHeaderView {...{ expenses, loading, selectedVehicle, profile }} />;
 };
 
 export default DashboardHeader;

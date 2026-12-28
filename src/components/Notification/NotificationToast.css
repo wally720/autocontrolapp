@@ -1,66 +1,57 @@
 .notification-toast {
+  --toast-tone: var(--color-primary-strong);
   position: fixed;
-  top: 24px;
-  right: 24px;
-  z-index: 1000;
-  display: flex;
+  z-index: 1010;
+  inset-block-start: max(0.75rem, env(safe-area-inset-top));
+  inset-inline-end: clamp(0.75rem, 3vw, 1.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.85rem;
-  width: min(calc(100vw - 48px), 430px);
-  min-height: var(--touch-target);
-  padding: 0.85rem 0.95rem 0.85rem 1rem;
-  color: var(--color-text);
+  gap: 0.5rem;
+  width: min(calc(100% - 1.5rem), 25rem);
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
-  border-left-width: 4px;
-  border-radius: var(--radius-md);
-  background:
-    linear-gradient(135deg, rgba(88, 166, 255, 0.1), transparent 44%),
-    var(--color-surface-strong);
-  box-shadow: var(--shadow-panel);
-  backdrop-filter: blur(16px);
+  border-inline-start: 3px solid var(--toast-tone);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated);
+  color: var(--color-text);
+  box-shadow: var(--shadow-soft);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-align: start;
+  overflow-wrap: anywhere;
 }
 
-.notification-info {
-  border-left-color: var(--color-primary-strong);
+.notification-toast.notification-success {
+  --toast-tone: var(--color-success);
 }
 
-.notification-success {
-  border-left-color: var(--color-success);
+.notification-toast.notification-error {
+  --toast-tone: var(--color-danger);
 }
 
-.notification-error {
-  border-left-color: var(--color-danger);
-}
-
-.notification-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 var(--touch-target);
+.notification-toast .notification-close {
+  display: grid;
+  place-items: center;
   width: var(--touch-target);
   height: var(--touch-target);
-  color: var(--color-text-muted);
+  padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: transparent;
-  font-size: 1.35rem;
+  color: var(--color-text-muted);
+  font-size: 1.375rem;
   line-height: 1;
-  cursor: pointer;
-  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
 }
 
-.notification-close:hover {
-  color: var(--color-text);
+.notification-toast .notification-close:hover {
   border-color: var(--color-border);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--color-surface-soft);
+  color: var(--color-text);
 }
 
-@media (max-width: 768px) {
-  .notification-toast {
-    top: 16px;
-    right: 12px;
-    left: 12px;
-    width: auto;
-  }
+.notification-toast .notification-close:focus-visible {
+  outline: 2px solid var(--color-primary-strong);
+  outline-offset: 2px;
+  box-shadow: none;
 }

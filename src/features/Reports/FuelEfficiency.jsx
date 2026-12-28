@@ -1,59 +1,33 @@
 // src/features/Reports/FuelEfficiency.jsx
-import { useExpenses } from '../../hooks/useExpenses';
 import { formatCurrency } from '../ExpenseHistory';
 import { calculateEfficiency } from './fuelUtils';
-import './ReportTable.css';
+import ReportTable from './ReportTable';
 
-const FuelEfficiency = ({ expenses: filteredExpenses, loading: externalLoading } = {}) => {
-  const { expenses, loading } = useExpenses();
-  const reportExpenses = filteredExpenses || expenses;
-  const isLoading = externalLoading ?? loading;
+const FuelEfficiency = ({ expenses: reportExpenses }) => {
 
   const { periods, averages } = calculateEfficiency(reportExpenses);
 
-  if (isLoading) return <p className="report-state">Cargando datos del reporte...</p>;
-
   if (periods.length === 0) {
-    return <p className="report-state">No hay suficientes cargas dentro del periodo seleccionado. Se necesitan al menos dos registros de combustible con odómetro (kilometraje) y galones.</p>;
+    return <p className="report-state">Para medir el rendimiento hacen falta al menos dos cargas con odómetro y galones dentro del periodo.</p>;
   }
 
   return (
     <section className="report-panel">
-      <h4>Análisis de Eficiencia de Combustible</h4>
-      <div className="comparison-container comparison-container--metric">
-        <div className="card">
-          <span className="card-title">Rendimiento Promedio</span>
-          <span className="card-value">{averages.avgEfficiency.toFixed(2)} km/Gal</span>
-        </div>
-        <div className="card">
-          <span className="card-title">Costo Promedio por Km</span>
-          <span className="card-value">{formatCurrency(averages.avgCostPerKm)}</span>
-        </div>
-      </div>
-      <div className="table-container">
-        <table className="report-table">
-          <thead>
-            <tr>
-              <th>Periodo (Fecha)</th>
-              <th>Km Recorridos</th>
-              <th>Galones Usados</th>
-              <th>Rendimiento (km/Gal)</th>
-              <th className="report-table__amount-heading">Costo / Km</th>
-            </tr>
-          </thead>
-          <tbody>
-            {periods.map(p => (
-              <tr key={p.id}>
-                <td>{p.period}</td>
-                <td>{p.kmTraveled.toLocaleString()} km</td>
-                <td>{p.gallonsUsed.toFixed(2)} Gal</td>
-                <td>{p.efficiency.toFixed(2)}</td>
-                <td className="report-table__amount">{formatCurrency(p.costPerKm)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <dl className="reports-ledger" aria-label="Resumen de eficiencia">
+        <div><dt>Rendimiento promedio</dt><dd>{averages.avgEfficiency.toFixed(2)} km/gal</dd></div>
+        <div><dt>Costo promedio por km</dt><dd>{formatCurrency(averages.avgCostPerKm)}</dd></div>
+      </dl>
+      <h3>Tramos entre cargas</h3>
+      <ReportTable label="Rendimiento entre cargas"
+        columns={[
+          { title: 'Tramo' }, { title: 'Distancia' }, { title: 'Galones usados' },
+          { title: 'Rendimiento (km/gal)' }, { title: 'Costo por km', amount: true }
+        ]}
+        rows={periods.map(p => ({ id: p.id, cells: [
+          p.period, `${p.kmTraveled.toLocaleString()} km`, p.gallonsUsed.toFixed(2),
+          p.efficiency.toFixed(2), formatCurrency(p.costPerKm)
+        ] }))}
+      />
     </section>
   );
 };
