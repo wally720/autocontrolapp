@@ -1,15 +1,11 @@
 // src/features/Reports/MonthlyComparison.jsx
 import { useMemo } from 'react';
-import { useExpenses } from '../../hooks/useExpenses';
 import { formatCurrency } from '../ExpenseHistory';
 import { getLocalDate } from '../../utils/dateUtils';
-import { FaArrowUp, FaArrowDown, FaEquals } from 'react-icons/fa';
+import { FiArrowUpRight, FiArrowDownRight, FiMinus } from 'react-icons/fi';
 import './ComparisonCard.css';
 
-const MonthlyComparison = ({ expenses: filteredExpenses, loading: externalLoading } = {}) => {
-  const { expenses, loading } = useExpenses();
-  const reportExpenses = filteredExpenses || expenses;
-  const isLoading = externalLoading ?? loading;
+const MonthlyComparison = ({ expenses: reportExpenses }) => {
 
   const { currentMonthTotal, previousMonthTotal, percentageChange } = useMemo(() => {
     // Usamos getLocalDate para obtener la fecha de hoy, evitando problemas de timezone.
@@ -50,35 +46,32 @@ const MonthlyComparison = ({ expenses: filteredExpenses, loading: externalLoadin
     return { currentMonthTotal, previousMonthTotal, percentageChange };
   }, [reportExpenses]);
 
-  const renderIcon = () => {
-    if (percentageChange > 0) return <FaArrowUp className="icon-up" />;
-    if (percentageChange < 0) return <FaArrowDown className="icon-down" />;
-    return <FaEquals className="icon-equal" />;
-  };
-
-  if (isLoading) {
-    return <p className="report-state">Cargando datos del reporte...</p>;
-  }
+  const scale = Math.max(Math.abs(currentMonthTotal), Math.abs(previousMonthTotal), 1);
+  const trend = percentageChange > 0 ? 'up' : percentageChange < 0 ? 'down' : 'equal';
+  const TrendIcon = trend === 'up' ? FiArrowUpRight : trend === 'down' ? FiArrowDownRight : FiMinus;
 
   return (
     <section className="report-panel">
-      <h4>Comparativa Mes a Mes</h4>
-      <div className="comparison-container">
-        <div className="card">
-          <span className="card-title">Mes Anterior</span>
-          <span className="card-value">{formatCurrency(previousMonthTotal)}</span>
-        </div>
-        <div className="comparison-icon">
-          {renderIcon()}
-          <span className={`percentage ${percentageChange > 0 ? 'up' : 'down'}`}>
-            {percentageChange.toFixed(1)}%
-          </span>
-        </div>
-        <div className="card">
-          <span className="card-title">Mes Actual</span>
-          <span className="card-value">{formatCurrency(currentMonthTotal)}</span>
-        </div>
-      </div>
+      <h3>Mes actual frente al anterior</h3>
+      <p className="reports-caption">Se cuentan solo los gastos dentro del periodo elegido. El rango «Últimos 3 meses» incluye ambos meses.</p>
+      <dl className="report-comparison">
+        {[
+          ['Mes anterior', previousMonthTotal],
+          ['Mes actual', currentMonthTotal]
+        ].map(([label, total]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{formatCurrency(total)}</dd>
+            <div className="report-comparison-track" aria-hidden="true">
+              <span style={{ width: `${Math.abs(total) / scale * 100}%` }} />
+            </div>
+          </div>
+        ))}
+      </dl>
+      <p className={`report-comparison-change report-comparison-change--${trend}`}>
+        <strong><TrendIcon aria-hidden="true" /> {percentageChange > 0 ? '+' : ''}{percentageChange.toFixed(1)}%</strong>
+        <span>respecto al mes anterior</span>
+      </p>
     </section>
   );
 };

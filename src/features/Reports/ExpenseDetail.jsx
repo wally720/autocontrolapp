@@ -1,18 +1,13 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useExpenses } from '../../hooks/useExpenses';
 import { formatCurrency } from '../ExpenseHistory';
-import {
-  FaQuestionCircle, FaStickyNote
-} from 'react-icons/fa';
+import { FaQuestionCircle } from 'react-icons/fa';
+import ReportTable from './ReportTable';
 import { categoryIcons } from '../../utils/categoryIcons';
 import { getExpenseVehicleDetailDisplays } from '../../utils/expenseDisplayUtils';
 import { getExpenseFuelTypeDisplay } from '../../utils/fuelTypeUtils';
 import './ExpenseDetail.css';
 
-const ExpenseDetail = ({ expenses: controlledExpenses, loading: externalLoading, globalRange } = {}) => {
-  const { expenses, loading } = useExpenses();
-  const reportExpenses = controlledExpenses || expenses;
-  const isLoading = externalLoading ?? loading;
+const ExpenseDetail = ({ expenses: reportExpenses }) => {
   const [selectedCategory, setSelectedCategory] = useState('all');
 
   const categoryOptions = useMemo(() => {
@@ -40,109 +35,50 @@ const ExpenseDetail = ({ expenses: controlledExpenses, loading: externalLoading,
     return { filteredExpenses: filtered, totalAmount: total };
   }, [reportExpenses, selectedCategory]);
 
-  const globalRangeLabel = globalRange?.startDate && globalRange?.endDate
-    ? `${globalRange.startDate} → ${globalRange.endDate}`
-    : 'periodo global activo';
-
-  if (isLoading) return <div className="loading">Cargando reporte...</div>;
-
   return (
-    <div className="expense-detail-container">
-      <div className="expense-detail-heading">
-        <div>
-          <span className="detail-kicker">Detalle filtrado</span>
-          <h4>Movimientos del periodo global</h4>
-        </div>
-        <div className="detail-count" aria-label="Cantidad de gastos filtrados">
-          <strong>{filteredExpenses.length}</strong>
-          <span>registros</span>
-        </div>
+    <section className="report-panel">
+      <div className="reports-detail-summary">
+        <dl>
+          <dt>Total de los movimientos visibles</dt>
+          <dd>{formatCurrency(totalAmount)}</dd>
+          <dd className="reports-caption">{filteredExpenses.length} {filteredExpenses.length === 1 ? 'registro' : 'registros'}</dd>
+        </dl>
+        <label className="reports-field" htmlFor="categoryFilter">
+          <span>Categoría</span>
+          <select id="categoryFilter" value={selectedCategory} onChange={event => setSelectedCategory(event.target.value)}>
+            <option value="all">Todas las categorías</option>
+            {categoryOptions.map(category => (
+              <option key={category} value={category}>{category}</option>
+            ))}
+          </select>
+        </label>
       </div>
-
-      <div className="summary-section">
-        <div className="detail-filters">
-          <div className="detail-input-group category-input-group">
-            <label htmlFor="categoryFilter">Categoría:</label>
-            <select
-              id="categoryFilter"
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-            >
-              <option value="all">Todas las categorías</option>
-              {categoryOptions.map(category => (
-                <option key={category} value={category}>{category}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="summary-total">
-          <span>Total del periodo global:</span>
-          {formatCurrency(totalAmount)}
-        </div>
-      </div>
-
-      <div className="active-filter-chip" aria-live="polite">
-        Periodo global aplicado: <strong>{globalRangeLabel}</strong>. Categoría activa: <strong>{selectedCategory === 'all' ? 'Todas' : selectedCategory}</strong>
-      </div>
-
-      <div className="table-wrapper">
-        <table className="expense-detail-table">
-          <thead>
-            <tr>
-              <th>Categoría y Detalles</th>
-              <th>Fecha</th>
-              <th className="amount-heading">Monto</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredExpenses.length > 0 ? (
-              filteredExpenses.map(expense => {
-                const vehicleDetails = getExpenseVehicleDetailDisplays(expense);
-                const fuelTypeDisplay = getExpenseFuelTypeDisplay(expense);
-
-                return (
-                  <tr key={expense.id}>
-                    <td className="category-cell">
-                      <div className="category-main">
-                        {categoryIcons[expense.category] || <FaQuestionCircle />}
-                        <span>{expense.category}</span>
-                      </div>
-                      {(vehicleDetails.length > 0 || fuelTypeDisplay) && (
-                        <div className="fuel-details">
-                          {vehicleDetails.map(detail => <span className="vehicle-detail" key={detail}>{detail}</span>)}
-                          {fuelTypeDisplay && (
-                            <span className={fuelTypeDisplay.className} title={fuelTypeDisplay.tooltip} aria-label={`Tipo de combustible: ${fuelTypeDisplay.label}`}>
-                              {fuelTypeDisplay.abbreviation}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      {expense.notes && (
-                        <div className="notes-detail" title={expense.notes}>
-                          <FaStickyNote />
-                          <span>
-                            {expense.notes.length > 30
-                              ? `${expense.notes.substring(0, 30)}...`
-                              : expense.notes}
-                          </span>
-                        </div>
-                      )}
-                    </td>
-                    <td>{expense.date}</td>
-                    <td className="amount">{formatCurrency(expense.amount)}</td>
-                  </tr>
-                );
-              })
-            ) : (
-              <tr>
-                <td colSpan="3" className="no-data">No se encontraron gastos para el periodo y categoría seleccionados. Probá ampliar el filtro global o elegir otra categoría.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <h3>Movimientos del periodo</h3>
+      {filteredExpenses.length === 0 ? <p className="report-state">No hay movimientos para esta categoría.</p> : (
+        <ReportTable label="Movimientos del periodo" className="report-table--detail"
+          columns={[{ title: 'Categoría y detalles' }, { title: 'Fecha' }, { title: 'Monto', amount: true }]}
+          rows={filteredExpenses.map(expense => {
+            const vehicleDetails = getExpenseVehicleDetailDisplays(expense);
+            const fuelTypeDisplay = getExpenseFuelTypeDisplay(expense);
+            return { id: expense.id, cells: [
+              <div className="reports-detail-entry" key={expense.id}>
+                <div className="reports-detail-name">
+                  <span aria-hidden="true">{categoryIcons[expense.category] || <FaQuestionCircle />}</span>
+                  {expense.category}
+                </div>
+                {(vehicleDetails.length > 0 || fuelTypeDisplay) && (
+                  <div className="reports-detail-meta">
+                    {vehicleDetails.map(detail => <span key={detail}>{detail}</span>)}
+                    {fuelTypeDisplay && <span title={fuelTypeDisplay.tooltip}>{fuelTypeDisplay.label}</span>}
+                  </div>
+                )}
+                {expense.notes && <p>{expense.notes}</p>}
+              </div>, expense.date, formatCurrency(expense.amount)
+            ] };
+          })}
+        />
+      )}
+    </section>
   );
 };
 

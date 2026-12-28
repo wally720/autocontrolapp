@@ -1,117 +1,43 @@
-/* src/features/Reports/ReportTable.css */
-/* Usamos un CSS común para las tablas de los nuevos reportes */
-
-.report-table {
+.reports-container .report-table {
   width: 100%;
-  min-width: 620px;
   border-collapse: collapse;
-}
-
-.maintenance-log-table {
-  min-width: 720px;
-}
-
-.report-table th,
-.report-table td {
-  padding: 0.9rem 1rem;
   text-align: left;
+}
+.reports-container .report-table :is(td, th) {
+  padding: 8px 12px;
   border-bottom: 1px solid var(--color-border);
-  color: var(--color-text);
-}
-
-.report-table th {
-  background: rgba(7, 11, 16, 0.78);
-  font-weight: 800;
-  color: var(--color-text-muted);
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.report-table tbody tr:nth-child(even) {
-  background: rgba(255, 255, 255, 0.028);
-}
-
-.report-table tbody tr:hover {
-  background: rgba(88, 166, 255, 0.08);
-}
-
-.report-table__amount,
-.report-table__amount-heading {
-  text-align: right;
-}
-
-.report-table__amount {
-  color: var(--color-primary-strong);
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.report-table__notes {
-  max-width: 18rem;
-  color: var(--color-text-muted);
+  vertical-align: top;
   overflow-wrap: anywhere;
 }
-
-.table-container {
-  width: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: rgba(7, 11, 16, 0.36);
-  -webkit-overflow-scrolling: touch;
-}
-
-.maintenance-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.maintenance-summary-card {
-  min-width: 0;
-  padding: 0.9rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: rgba(7, 11, 16, 0.46);
-}
-
-.maintenance-summary-card span {
-  display: block;
+.reports-container .report-table th {
+  font-size: .875rem;
   color: var(--color-text-muted);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
+.reports-container .report-table .report-amount { text-align: right; }
+.reports-container .report-table td.report-amount { color: var(--color-accent); font-weight: 600; }
+.reports-container .report-cell-label { display: none; }
 
-.maintenance-summary-card strong {
-  display: block;
-  overflow-wrap: anywhere;
-  margin-top: 0.4rem;
-  color: var(--color-primary-strong);
-  font-size: clamp(1rem, 2vw, 1.35rem);
-  line-height: 1.08;
-}
-
-@media (max-width: 768px) {
-  .report-table {
-    min-width: 560px;
+@media (max-width: 639px) {
+  .reports-container .report-table, .reports-container .report-table tbody { display: block; }
+  .reports-container .report-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-
-  .maintenance-log-table {
-    min-width: 680px;
+  .reports-container .report-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding-block: 12px;
+    border-top: 1px solid var(--color-border);
   }
-
-  .report-table th,
-  .report-table td {
-    padding: 0.75rem 0.7rem;
-    font-size: 0.86rem;
-  }
-
-  .maintenance-summary-grid {
-    grid-template-columns: 1fr;
-  }
+  .reports-container .report-table td { display: block; padding: 0; border: 0; font-size: .9375rem; }
+  .reports-container .report-table td:first-child,
+  .reports-container .report-table--maintenance td:nth-child(4) { grid-column: 1 / -1; }
+  .reports-container .report-table td:first-child > div { font-weight: 600; }
+  .reports-container .report-table td.report-amount { grid-column-end: -1; }
+  .reports-container .report-cell-label { display: block; color: var(--color-text-muted); font-size: .8125rem; font-weight: 400; }
 }
