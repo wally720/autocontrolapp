@@ -4,13 +4,13 @@ import { useExpenses } from '../hooks/useExpenses';
 import { formatCurrency } from '../features/ExpenseHistory';
 import { isValidDateString } from '../utils/validationUtils';
 import { Link } from 'react-router-dom';
-import { FaCalendarAlt, FaChartLine, FaChevronRight, FaDollarSign } from 'react-icons/fa';
+import VehicleDrawing from './VehicleDrawing';
 import './DashboardHeader.css';
 
 const DashboardHeader = () => {
   const { expenses, loading } = useExpenses();
 
-  const currentMonthName = new Date().toLocaleString(undefined, { month: 'long' });
+  const currentMonthName = new Date().toLocaleString('es', { month: 'long', year: 'numeric' });
 
   const ahora = new Date();
   const mesActual = ahora.getMonth();
@@ -47,31 +47,15 @@ const DashboardHeader = () => {
 
   return (
     <section className="dashboard-header" aria-labelledby="dashboard-header-title">
-      <div className="header-left">
-        <p className="header-eyebrow">Panel operativo</p>
-        <h2 id="dashboard-header-title" className="header-title">Resumen Mensual</h2>
-        <div className="header-subtitle">
-          <FaCalendarAlt aria-hidden="true" />
-          <span>{currentMonthName}</span>
-        </div>
-      </div>
-      <div className="header-right">
-        <div className="total-panel">
-          <div className="total-label">
-            <FaDollarSign aria-hidden="true" />
-            <span>Total gastado este mes</span>
-          </div>
-          <div className="total-amount" aria-live="polite">
-            {loading ? 'Calculando...' : formatCurrency(monthlyTotal)}
-          </div>
-        </div>
-        <Link to="/reports?report=detail" className="prev-month-container prev-month-link" aria-label="Ver detalle de reportes del mes anterior">
-          <span className="prev-month-icon" aria-hidden="true"><FaChartLine /></span>
-          <span className="prev-month-label">Mes anterior</span>
-          <span className="prev-month-amount">{loading ? '...' : formatCurrency(prevMonthlyTotal)}</span>
-          <FaChevronRight className="prev-month-arrow" aria-hidden="true" />
+      <div>
+        <h2 id="dashboard-header-title">Gasto de {currentMonthName}</h2>
+        <strong aria-live="polite">{loading ? 'Calculando...' : formatCurrency(monthlyTotal)}</strong>
+        <Link to="/reports?report=detail" aria-label="Ver detalle de reportes del mes anterior">
+          <span>Mes anterior ›</span>
+          {loading ? '...' : formatCurrency(prevMonthlyTotal)}
         </Link>
       </div>
+      <VehicleDrawing />
     </section>
   );
 };

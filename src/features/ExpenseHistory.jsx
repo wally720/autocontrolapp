@@ -2,8 +2,9 @@
 import { useState } from 'react';
 import { useExpenses } from '../hooks/useExpenses';
 import {
-  FaStickyNote, FaTrash, FaQuestionCircle
+  FaChartBar, FaTrash, FaQuestionCircle, FaChevronDown
 } from 'react-icons/fa';
+import { Link } from 'react-router-dom';
 import { categoryIcons } from '../utils/categoryIcons';
 import { getExpenseVehicleDetailDisplays } from '../utils/expenseDisplayUtils';
 import { getExpenseFuelTypeDisplay } from '../utils/fuelTypeUtils';
@@ -63,8 +64,6 @@ const ExpenseHistory = () => {
 
   if (loading) return <div className="loading">Cargando historial...</div>;
 
-  if (expenses.length === 0) return <div className="no-expenses">No hay gastos registrados para este vehículo.</div>;
-
   return (
     <div className="history-container">
       <ConfirmModal
@@ -76,71 +75,37 @@ const ExpenseHistory = () => {
       />
       <div className="history-header">
         <div>
-          <span className="history-kicker">Ledger vehicular</span>
-          <h3>Historial de Gastos</h3>
+          <h2>Historial</h2>
+          <small>{expenses.length} registros</small>
         </div>
-        <span className="history-count">{expenses.length} registros</span>
+        <Link to="/reports"><FaChartBar aria-hidden="true" /> Reportes</Link>
       </div>
-      <div className="table-container">
-        <table className="expenses-table">
-          <thead>
-            <tr>
-              <th>Categoría y Detalles</th>
-              <th>Fecha</th>
-              <th className="amount-heading">Monto</th>
-              <th className="actions-heading">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {currentRecords.map(expense => {
-              const vehicleDetails = getExpenseVehicleDetailDisplays(expense);
-              const fuelTypeDisplay = getExpenseFuelTypeDisplay(expense);
-
-              return (
-                <tr key={expense.id}>
-                  <td className="category-cell">
-                    <div className="category-main category-badge">
-                      <span className="category-icon" aria-hidden="true">{categoryIcons[expense.category] || <FaQuestionCircle />}</span>
-                      <span>{expense.category}</span>
-                    </div>
-                    {(vehicleDetails.length > 0 || fuelTypeDisplay) && (
-                      <div className="fuel-details">
-                        {vehicleDetails.map(detail => <span className="vehicle-detail" key={detail}>{detail}</span>)}
-                        {fuelTypeDisplay && (
-                          <span className={fuelTypeDisplay.className} title={fuelTypeDisplay.tooltip} aria-label={`Tipo de combustible: ${fuelTypeDisplay.label}`}>
-                            {fuelTypeDisplay.abbreviation}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {expense.notes && (
-                      <div className="notes-detail" title={expense.notes}>
-                        <FaStickyNote />
-                        <span>
-                          {expense.notes.length > 30
-                            ? `${expense.notes.substring(0, 30)}...`
-                            : expense.notes}
-                        </span>
-                      </div>
-                    )}
-                  </td>
-                  <td className="date-cell">{expense.date}</td>
-                  <td className="amount">{formatCurrency(expense.amount)}</td>
-                  <td className="actions-cell">
-                    <button
-                      className="delete-button"
-                      onClick={() => handleDelete(expense.id, expense.amount)}
-                      title="Eliminar gasto"
-                    >
-                      <FaTrash />
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {!expenses.length && <p>No hay gastos registrados para este vehículo.</p>}
+      {currentRecords.map(expense => {
+        const vehicleDetails = getExpenseVehicleDetailDisplays(expense);
+        const fuelType = getExpenseFuelTypeDisplay(expense);
+        return (
+          <details className="movement" key={expense.id}>
+            <summary>
+              <span aria-hidden="true">{categoryIcons[expense.category] || <FaQuestionCircle />}</span>
+              <span>
+                <strong>{expense.category}</strong>
+                <small><time dateTime={expense.date}>{expense.date}</time>{fuelType && ` · ${fuelType.label}`}</small>
+              </span>
+              <strong>{formatCurrency(expense.amount)}</strong>
+              <FaChevronDown aria-hidden="true" />
+            </summary>
+            <div className="movement-info">
+              {vehicleDetails.map(detail => <span key={detail}>{detail}</span>)}
+              {fuelType && <span title={fuelType.tooltip}>{fuelType.label} ({fuelType.abbreviation})</span>}
+              {expense.notes && <p>{expense.notes}</p>}
+              <button type="button" onClick={() => handleDelete(expense.id, expense.amount)}>
+                <FaTrash aria-hidden="true" /> Eliminar gasto
+              </button>
+            </div>
+          </details>
+        );
+      })}
 
       {nPages > 1 && (
         <div className="pagination">
