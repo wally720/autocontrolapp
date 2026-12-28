@@ -15,10 +15,12 @@ import {
     onSnapshot,
     documentId
 } from 'firebase/firestore';
-import { FaUsers, FaCar, FaPlus, FaTrash } from 'react-icons/fa';
+import { TbUsers, TbCar, TbPlus, TbUserMinus } from 'react-icons/tb';
 import './AdminDashboard.css';
 import ConfirmModal from '../components/Modal/ConfirmModal';
 import { useNotification } from '../context/NotificationContext';
+
+const statusLabels = new Map([['pending', 'Pendiente'], ['approved', 'Aprobado'], ['blocked', 'Bloqueado']]);
 
 const AdminDashboard = () => {
     const { showNotification } = useNotification();
@@ -255,14 +257,15 @@ const AdminDashboard = () => {
         return userCache[uid] || "Cargando...";
     };
 
-    if (loadingVehicles && activeTab === 'vehicles') return <div className="admin-status">Cargando vehículos...</div>;
+    if (loadingVehicles && activeTab === 'vehicles') {
+        return <div className="admin-dashboard"><p className="admin-message" role="status">Cargando vehículos...</p></div>;
+    }
 
     return (
-        <div className="admin-container">
-            <header className="admin-hero">
-                <p className="admin-kicker">Consola de control</p>
-                <h1>Panel de Administración</h1>
-                <p>Supervisá accesos, estados de usuarios y permisos vehiculares desde una superficie segura.</p>
+        <div className="admin-dashboard">
+            <header className="admin-heading">
+                <h1>Panel de administración</h1>
+                <p>Gestioná el estado de los usuarios y el acceso a los vehículos</p>
             </header>
 
             <ConfirmModal
@@ -273,138 +276,131 @@ const AdminDashboard = () => {
                 onCancel={cancelRevokeAccess}
             />
 
-            <div className="admin-tabs">
-                <button
-                    className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('users')}
-                >
-                    <FaUsers /> Usuarios
+            <div className="admin-switch" role="group" aria-label="Vista de administración">
+                <button type="button" className="admin-control" aria-pressed={activeTab === 'users'} onClick={() => setActiveTab('users')}>
+                    <TbUsers aria-hidden="true" /> Usuarios
                 </button>
-                <button
-                    className={`tab-btn ${activeTab === 'vehicles' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('vehicles')}
-                >
-                    <FaCar /> Vehículos
+                <button type="button" className="admin-control" aria-pressed={activeTab === 'vehicles'} onClick={() => setActiveTab('vehicles')}>
+                    <TbCar aria-hidden="true" /> Vehículos
                 </button>
             </div>
 
             {activeTab === 'users' ? (
-                <div className="tab-content transition-in">
-                    <div className="filters-bar">
-                        <label>Estado: </label>
-                        <select
-                            value={filterStatus}
-                            onChange={(e) => setFilterStatus(e.target.value)}
-                            className="status-filter"
-                        >
-                            <option value="pending">Pendientes</option>
-                            <option value="approved">Aprobados</option>
-                            <option value="blocked">Bloqueados</option>
-                            <option value="all">Todos</option>
-                        </select>
-                    </div>
+                <section className="admin-panel" aria-labelledby="admin-users-title">
+                    <header className="admin-panel-header">
+                        <h2 id="admin-users-title">Usuarios</h2>
+                        <label className="admin-filter">
+                            Estado
+                            <select className="admin-control" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+                                <option value="pending">Pendientes</option>
+                                <option value="approved">Aprobados</option>
+                                <option value="blocked">Bloqueados</option>
+                                <option value="all">Todos</option>
+                            </select>
+                        </label>
+                    </header>
 
-                    <div className="admin-table-shell">
-                        <table className="admin-table">
-                        <thead>
-                            <tr>
-                                <th>Email</th>
-                                <th>Estado</th>
-                                <th>Rol</th>
-                                <th>Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {users.map(user => (
-                                <tr key={user.id}>
-                                    <td>{user.email}</td>
-                                    <td>
-                                        <span className={`status-badge status-${user.status}`}>
-                                            {user.status}
-                                        </span>
-                                    </td>
-                                    <td>{user.role}</td>
-                                    <td>
-                                        <div className="action-btns">
-                                            {user.status !== 'approved' && (
-                                                <button className="admin-btn approve" onClick={() => handleUpdateStatus(user.id, 'approved')}>Aprobar</button>
-                                            )}
-                                            {user.status !== 'blocked' && (
-                                                <button className="admin-btn block" onClick={() => handleUpdateStatus(user.id, 'blocked')}>Bloquear</button>
-                                            )}
-                                            {user.status !== 'pending' && user.status !== 'blocked' && (
-                                                <button className="admin-btn pending" onClick={() => handleUpdateStatus(user.id, 'pending')}>Pendiente</button>
-                                            )}
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                        </table>
-                    </div>
+                    <ul className="admin-list" role="list">
+                        {users.map(user => (
+                            <li key={user.id} className="admin-user">
+                                <h3 className="admin-email">{user.email}</h3>
+                                <dl className="admin-user-details">
+                                    <div>
+                                        <dt>Estado</dt>
+                                        <dd className={`admin-user-status admin-user-status--${user.status}`}>{statusLabels.get(user.status) ?? user.status}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Rol</dt>
+                                        <dd>{user.role}</dd>
+                                    </div>
+                                </dl>
+                                <div className="admin-actions" role="group" aria-label={`Acciones para ${user.email}`}>
+                                    {user.status !== 'approved' && (
+                                        <button type="button" className="admin-control admin-approve" onClick={() => handleUpdateStatus(user.id, 'approved')}>Aprobar</button>
+                                    )}
+                                    {user.status !== 'blocked' && (
+                                        <button type="button" className="admin-control admin-danger" onClick={() => handleUpdateStatus(user.id, 'blocked')}>Bloquear</button>
+                                    )}
+                                    {user.status !== 'pending' && user.status !== 'blocked' && (
+                                        <button type="button" className="admin-control" onClick={() => handleUpdateStatus(user.id, 'pending')}>Pendiente</button>
+                                    )}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
 
                     {users.length === 0 && !loadingUsers && (
-                        <div className="no-data">No se encontraron usuarios con este estado.</div>
+                        <p className="admin-message" role="status">No se encontraron usuarios con este estado.</p>
                     )}
 
-                    {loadingUsers && <div className="loading-indicator">Cargando usuarios...</div>}
+                    {loadingUsers && <p className="admin-message" role="status">Cargando usuarios...</p>}
 
                     {hasMoreUsers && !loadingUsers && (
-                        <button className="load-more-btn" onClick={() => fetchUsers(true)}>
-                            Cargar más usuarios
-                        </button>
+                        <footer className="admin-panel-footer">
+                            <button type="button" className="admin-control" onClick={() => fetchUsers(true)}>
+                                Cargar más usuarios
+                            </button>
+                        </footer>
                     )}
-                </div>
+                </section>
             ) : (
-                <div className="tab-content transition-in">
-                    <div className="admin-table-shell">
-                        <table className="admin-table">
-                        <thead>
-                            <tr>
-                                <th>Placa</th>
-                                <th>Propietario</th>
-                                <th>Usuarios Autorizados</th>
-                                <th>Añadir Acceso</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {vehicles.map(v => (
-                                <tr key={v.id}>
-                                    <td className="plate-cell">{v.id}</td>
-                                    <td>{getUserEmail(v.ownerId)}</td>
-                                    <td>
-                                        <div className="authorized-list">
+                <section className="admin-panel" aria-labelledby="admin-vehicles-title">
+                    <header className="admin-panel-header">
+                        <h2 id="admin-vehicles-title">Vehículos</h2>
+                    </header>
+                    <ul className="admin-list" role="list">
+                        {vehicles.map(v => (
+                            <li key={v.id} className="admin-vehicle">
+                                <header className="admin-vehicle-header">
+                                    <h3 className="admin-plate"><TbCar aria-hidden="true" /> <span>{v.id}</span></h3>
+                                    <dl className="admin-owner">
+                                        <dt>Propietario</dt>
+                                        <dd>{getUserEmail(v.ownerId)}</dd>
+                                    </dl>
+                                </header>
+
+                                <div className="admin-access">
+                                    <div>
+                                        <h4>Usuarios autorizados</h4>
+                                        <ul className="admin-authorized" role="list">
                                             {v.authorizedUsers?.map(uid => (
-                                                <div key={uid} className="authorized-tag">
+                                                <li key={uid}>
                                                     <span>{getUserEmail(uid)}</span>
                                                     {uid !== v.ownerId && (
-                                                        <button onClick={() => handleRevokeAccess(v.id, uid)} className="revoke-btn" title="Revocar acceso">
-                                                            <FaTrash size={10} />
+                                                        <button
+                                                            type="button"
+                                                            className="admin-control admin-danger"
+                                                            onClick={() => handleRevokeAccess(v.id, uid)}
+                                                            aria-label={`Revocar acceso de ${getUserEmail(uid)} a ${v.id}`}
+                                                        >
+                                                            <TbUserMinus aria-hidden="true" /> Revocar acceso
                                                         </button>
                                                     )}
-                                                </div>
+                                                </li>
                                             ))}
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div className="add-access-form">
+                                        </ul>
+                                        {!v.authorizedUsers?.length && <p className="admin-empty-access">No hay usuarios en esta lista</p>}
+                                    </div>
+                                    <div className="admin-grant" role="group" aria-label={`Añadir acceso a ${v.id}`}>
+                                        <label>
+                                            Email de usuario
                                             <input
+                                                className="admin-control"
                                                 type="email"
-                                                placeholder="Email de usuario"
                                                 value={newUserEmail[v.id] || ''}
                                                 onChange={(e) => setNewUserEmail(prev => ({ ...prev, [v.id]: e.target.value }))}
                                             />
-                                            <button onClick={() => handleAuthorizeUser(v.id)} className="add-btn">
-                                                <FaPlus />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                        </table>
-                    </div>
-                </div>
+                                        </label>
+                                        <button type="button" className="admin-control admin-primary" onClick={() => handleAuthorizeUser(v.id)}>
+                                            <TbPlus aria-hidden="true" /> Añadir acceso
+                                        </button>
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                    {vehicles.length === 0 && <p className="admin-message" role="status">No hay vehículos registrados.</p>}
+                </section>
             )}
         </div>
     );
