@@ -52,7 +52,7 @@
   overflow-x: auto;
   padding: 0.35rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: rgba(7, 11, 16, 0.52);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   scrollbar-width: thin;
@@ -88,10 +88,9 @@
 }
 
 .report-buttons button.active {
-  border-color: rgba(125, 211, 252, 0.64);
-  background: linear-gradient(135deg, rgba(88, 166, 255, 0.26), rgba(94, 234, 212, 0.16));
-  color: var(--color-text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 14px 32px rgba(88, 166, 255, 0.14);
+  background: var(--color-accent);
+  color: var(--color-bg);
+  border-color: var(--color-accent);
 }
 
 .export-button {
@@ -119,10 +118,8 @@
   gap: 1rem;
   padding: clamp(1rem, 2.4vw, 1.35rem);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at 100% 0%, rgba(94, 234, 212, 0.12), transparent 16rem),
-    rgba(7, 11, 16, 0.54);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
   box-shadow: var(--shadow-soft);
 }
 
@@ -200,17 +197,13 @@
   padding: 1rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.052), rgba(255, 255, 255, 0.018)),
-    rgba(7, 11, 16, 0.58);
+  background: var(--color-bg-elevated);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .reports-kpi-card--primary {
   border-color: rgba(94, 234, 212, 0.42);
-  background:
-    radial-gradient(circle at 12% 0%, rgba(94, 234, 212, 0.16), transparent 10rem),
-    rgba(7, 11, 16, 0.68);
+  background: var(--color-bg-elevated);
 }
 
 .reports-kpi-card span,
@@ -246,10 +239,8 @@
 .report-panel,
 .report-export-panel {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018)),
-    var(--color-surface);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
   box-shadow: var(--shadow-soft);
 }
 
@@ -260,11 +251,7 @@
 .report-panel--monthly-evolution {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 12% -10%, rgba(88, 166, 255, 0.18), transparent 16rem),
-    radial-gradient(circle at 92% 0%, rgba(94, 234, 212, 0.12), transparent 14rem),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.016)),
-    var(--color-surface);
+  background: var(--color-bg-elevated);
 }
 
 .report-panel--monthly-evolution::before {
@@ -298,9 +285,7 @@
   padding: 0.85rem 0.95rem;
   border: 1px solid rgba(125, 211, 252, 0.22);
   border-radius: var(--radius-md);
-  background:
-    linear-gradient(135deg, rgba(88, 166, 255, 0.13), rgba(94, 234, 212, 0.055)),
-    rgba(7, 11, 16, 0.48);
+  background: var(--color-bg-elevated);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
@@ -321,9 +306,7 @@
   padding: 0.75rem 0.35rem 0.2rem;
   border: 1px solid rgba(135, 166, 199, 0.16);
   border-radius: var(--radius-md);
-  background:
-    radial-gradient(circle at 50% 0%, rgba(125, 211, 252, 0.08), transparent 15rem),
-    linear-gradient(180deg, rgba(7, 11, 16, 0.1), rgba(7, 11, 16, 0.38));
+  background: var(--color-bg-elevated);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
 }
 
@@ -383,12 +366,29 @@
     white-space: normal;
   }
 
-  .reports-period-controls,
-  .reports-kpi-grid {
-    grid-template-columns: 1fr;
+  .reports-period-panel { padding: 12px; gap: 12px; }
+  .reports-period-panel__header { gap: 4px; }
+  .reports-period-panel__header .reports-eyebrow, .reports-period-panel__header p { display: none; }
+  .reports-period-summary { padding: 0; background: none; border: none; font-size: .875rem; }
+  .reports-period-controls, .reports-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
+  .reports-filter-field:first-child { grid-column: 1 / -1; }
+  .reports-filter-field input, .reports-filter-field select {
+    padding: 4px;
+    min-width: 0;
+    min-height: var(--touch-target);
+    font-size: 1rem;
+  }
+  .reports-filter-field, .reports-kpi-card { min-width: 0; overflow-wrap: anywhere; }
+  .reports-kpi-card, .report-panel { padding: 12px; }
+  .reports-kpi-card strong { font-size: 1rem; }
+
+
 
   .report-buttons {
+    scrollbar-width: thin;
     gap: 0.45rem;
     margin-right: -0.85rem;
     margin-left: -0.85rem;

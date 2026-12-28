@@ -9,12 +9,9 @@
 .admin-hero,
 .tab-content {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background:
-    linear-gradient(135deg, rgba(88, 166, 255, 0.13), transparent 38%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.055), transparent 45%),
-    var(--color-surface);
-  box-shadow: var(--shadow-panel);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  box-shadow: none;
   backdrop-filter: blur(16px);
 }
 
@@ -233,16 +230,16 @@
 
 .approve,
 .add-btn {
-  background: linear-gradient(135deg, var(--color-success), var(--color-accent));
+  background: var(--color-success);
 }
 
 .block {
   color: var(--color-text);
-  background: linear-gradient(135deg, rgba(255, 122, 144, 0.92), rgba(239, 68, 68, 0.8));
+  background: var(--color-danger);
 }
 
 .pending {
-  background: linear-gradient(135deg, var(--color-warning), #f59e0b);
+  background: var(--color-warning);
 }
 
 .plate-cell {
