@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { FaGoogle, FaCar } from 'react-icons/fa';
+import { FaGoogle } from 'react-icons/fa';
+import VehicleDrawing from '../VehicleDrawing';
 import { useNotification } from '../../context/NotificationContext';
 import './Auth.css';
 
@@ -42,23 +43,24 @@ const Login = () => {
     };
 
     return (
-        <div className="auth-container">
-            <div className="auth-form auth-form--centered">
-                <div className="auth-logo">
-                    <FaCar className="auth-logo-icon" />
-                    <h1>Auto Gasto PRO</h1>
-                </div>
+        <div className="auth-screen auth-screen--login">
+            <header className="auth-entry">
+                <p className="auth-entry__brand">Auto Gasto PRO</p>
+                <VehicleDrawing />
+                <p className="auth-entry__caption">Tu bitácora de gastos vehiculares</p>
+            </header>
 
-                <h2>Bienvenido</h2>
-                <p className="auth-lead">
-                    Inicia sesión de forma segura con tu cuenta de Google para gestionar tus vehículos.
+            <section className="auth-panel" aria-labelledby="login-title">
+                <h1 className="auth-panel__title" id="login-title">Iniciar sesión</h1>
+                <p className="auth-panel__lead">
+                    Usá tu cuenta de Google para gestionar tus vehículos.
                 </p>
                 <button
                     onClick={handleGoogleSignIn}
                     className="google-button"
                     disabled={loading}
                 >
-                    <FaGoogle />
+                    <FaGoogle aria-hidden="true" />
                     {loading ? 'Cargando...' : 'Continuar con Google'}
                 </button>
 
@@ -68,29 +70,33 @@ const Login = () => {
 
                 {import.meta.env.DEV && (
                     <form onSubmit={handleDevSignIn} className="dev-login">
-                        <p className="dev-login__label">DEV LOGIN</p>
-                        <input
-                            type="email"
-                            placeholder="Email"
-                            value={devEmail}
-                            onChange={(e) => setDevEmail(e.target.value)}
-                            className="dev-login__input"
-                            required
-                        />
-                        <input
-                            type="password"
-                            placeholder="Password"
-                            value={devPassword}
-                            onChange={(e) => setDevPassword(e.target.value)}
-                            className="dev-login__input"
-                            required
-                        />
+                        <p className="dev-login__label">Acceso de desarrollo</p>
+                        <label className="dev-login__field">
+                            Correo electrónico
+                            <input
+                                type="email"
+                                value={devEmail}
+                                onChange={(e) => setDevEmail(e.target.value)}
+                                className="dev-login__input"
+                                required
+                            />
+                        </label>
+                        <label className="dev-login__field">
+                            Contraseña
+                            <input
+                                type="password"
+                                value={devPassword}
+                                onChange={(e) => setDevPassword(e.target.value)}
+                                className="dev-login__input"
+                                required
+                            />
+                        </label>
                         <button type="submit" className="dev-login__button" disabled={loading}>
                             {loading ? 'Cargando...' : 'Entrar'}
                         </button>
                     </form>
                 )}
-            </div>
+            </section>
         </div>
     );
 };
