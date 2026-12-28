@@ -18,6 +18,18 @@
 .reports-container .report-table td.report-amount { color: var(--color-accent); font-weight: 600; }
 .reports-container .report-cell-label { display: none; }
 
+/* Solo las notas y la descripción deben ceder espacio al resto de columnas. */
+@media (min-width: 640px) {
+  .reports-container .report-table--detail :is(td, th):not(:first-child),
+  .reports-container .report-table--maintenance :is(td, th):not(:nth-child(4)) {
+    width: 1%;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .reports-container .report-table--maintenance :is(td, th) { padding-inline: clamp(5px, 1vw, 12px); }
+  .reports-container .report-table--maintenance :is(td, th):nth-child(4) { min-width: 7em; }
+}
+
 @media (max-width: 639px) {
   .reports-container .report-table, .reports-container .report-table tbody { display: block; }
   .reports-container .report-table thead {
@@ -39,5 +51,16 @@
   .reports-container .report-table--maintenance td:nth-child(4) { grid-column: 1 / -1; }
   .reports-container .report-table td:first-child > div { font-weight: 600; }
   .reports-container .report-table td.report-amount { grid-column-end: -1; }
+  .reports-container :is(.report-table--detail, .report-table--maintenance) tbody tr {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  }
+  .reports-container :is(.report-table--detail, .report-table--maintenance) td.report-amount {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
   .reports-container .report-cell-label { display: block; color: var(--color-text-muted); font-size: .8125rem; font-weight: 400; }
 }

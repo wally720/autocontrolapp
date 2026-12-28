@@ -30,7 +30,7 @@ const CategoryDistribution = ({ expenses: reportExpenses }) => {
         }
         return acc;
       }, new Map()).values()
-    );
+    ).sort((a, b) => b.value - a.value);
   }, [reportExpenses]);
 
   const total = data.reduce((sum, entry) => sum + entry.value, 0);
@@ -38,11 +38,12 @@ const CategoryDistribution = ({ expenses: reportExpenses }) => {
   return (
     <section className="report-panel report-panel--distribution">
       <h3>Participación por categoría</h3>
-      <div className="chart-shell">
-        <ResponsiveContainer width="100%" height={204}>
+      <div className="chart-shell distribution-donut">
+        <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" outerRadius={86} innerRadius={58}
-              stroke="var(--color-bg-elevated)" strokeWidth={2} isAnimationActive={false}>
+            <Pie data={data} dataKey="value" nameKey="name" outerRadius="97%" innerRadius="71%"
+              startAngle={90} endAngle={-270}
+              stroke="var(--color-bg-elevated)" strokeWidth={3} isAnimationActive={false}>
               {data.map((entry, index) => (
                 <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
               ))}
@@ -50,12 +51,17 @@ const CategoryDistribution = ({ expenses: reportExpenses }) => {
             <Tooltip contentStyle={TOOLTIP_STYLE} itemStyle={{ color: 'var(--color-text)' }} formatter={formatCurrency} />
           </PieChart>
         </ResponsiveContainer>
+        <div className="donut-center" aria-hidden="true">
+          <span>Total del periodo</span>
+          <strong>{formatCurrency(total)}</strong>
+        </div>
       </div>
       <ul className="chart-legend" aria-label="Total y participación por categoría">
         {data.map((entry, index) => (
           <li key={entry.name}>
             <span><i aria-hidden="true" style={{ '--series-color': COLORS[index % COLORS.length] }} />{entry.name}</span>
-            <strong>{formatCurrency(entry.value)} · {total ? (entry.value / total * 100).toFixed(0) : 0}%</strong>
+            <strong>{formatCurrency(entry.value)}</strong>
+            <span className="distribution-share">{total ? (entry.value / total * 100).toFixed(1) : 0}%</span>
           </li>
         ))}
       </ul>

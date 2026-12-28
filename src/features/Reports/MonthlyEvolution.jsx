@@ -1,4 +1,4 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, LabelList, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { formatCurrency } from '../ExpenseHistory';
 
 const COMPACT_VALUE_LIMITS = {
@@ -31,6 +31,11 @@ const formatScaledValue = (value) => {
   }).format(value);
 };
 
+const formatBarValue = value => {
+  const amount = formatCurrency(value);
+  return amount.replace(/\s/g, '').length <= 10 ? amount : formatCompactChartValue(value);
+};
+
 const MonthlyEvolution = ({ expenses: reportExpenses }) => {
   // Procesar los datos para agruparlos por mes
   const data = reportExpenses.reduce((acc, expense) => {
@@ -52,23 +57,27 @@ const MonthlyEvolution = ({ expenses: reportExpenses }) => {
   return (
     <section className="report-panel">
       <h3>Gasto por mes</h3>
-      <div className="chart-shell">
-        <ResponsiveContainer width="100%" height={224}>
-          <BarChart data={data} margin={{ top: 12, right: 8, bottom: 0, left: 0 }} barCategoryGap="16%">
-            <CartesianGrid strokeDasharray="3 5" stroke="var(--color-border)" vertical={false} />
-            <XAxis dataKey="month" tickLine={false} axisLine={false} minTickGap={16} />
-            <YAxis width={44} tickCount={4} tickLine={false} axisLine={false} tickFormatter={formatCompactChartValue} />
-            <Tooltip
-              cursor={{ fill: 'var(--color-surface-soft)' }}
-              contentStyle={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
-              itemStyle={{ color: 'var(--color-text)' }}
-              formatter={formatCurrency}
-            />
-            <Bar dataKey="total" fill="var(--color-accent)" radius={[4, 4, 0, 0]}
-              maxBarSize={44} name="Total gastado" isAnimationActive={false}
-              activeBar={{ fill: 'var(--color-text)' }} />
-          </BarChart>
-        </ResponsiveContainer>
+      <div className="chart-shell monthly-scroll" role="region" aria-label="Gráfico de gastos mensuales" tabIndex={0}>
+        <div style={{ minWidth: 52 + data.length * 70 }}>
+          <ResponsiveContainer width="100%" height={256}>
+            <BarChart data={data} margin={{ top: 30, right: 8, bottom: 0, left: 0 }} barCategoryGap="16%">
+              <CartesianGrid strokeDasharray="3 5" stroke="var(--color-border)" vertical={false} />
+              <XAxis dataKey="month" tickLine={false} axisLine={false} interval={0} />
+              <YAxis width={44} tickCount={4} tickLine={false} axisLine={false} tickFormatter={formatCompactChartValue} />
+              <Tooltip
+                cursor={{ fill: 'var(--color-surface-soft)' }}
+                contentStyle={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
+                itemStyle={{ color: 'var(--color-text)' }}
+                formatter={formatCurrency}
+              />
+              <Bar dataKey="total" fill="var(--color-accent)" radius={[4, 4, 0, 0]}
+                maxBarSize={44} name="Total gastado" isAnimationActive={false}
+                activeBar={{ fill: 'var(--color-text)' }}>
+                <LabelList dataKey="total" position="top" offset={8} formatter={formatBarValue} />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
       </div>
       <ul className="chart-legend" aria-label="Totales por mes">
         {data.map(({ month, total }) => <li key={month}><span>{month}</span><strong>{formatCurrency(total)}</strong></li>)}
