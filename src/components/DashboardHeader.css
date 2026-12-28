@@ -27,3 +27,4 @@
   .dashboard-header { padding: 16px 24px 0; }
   .dashboard-layout { grid-template-columns: minmax(0, 1.27fr) minmax(0, 1fr); gap: 32px; margin-top: 32px; }
 }
+.dashboard-header h2::first-letter { text-transform: uppercase; }

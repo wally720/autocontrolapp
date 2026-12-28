@@ -48,7 +48,7 @@ const DashboardHeader = () => {
   return (
     <section className="dashboard-header" aria-labelledby="dashboard-header-title">
       <div>
-        <h2 id="dashboard-header-title">Gasto de {currentMonthName}</h2>
+        <h2 id="dashboard-header-title" aria-label={`Gasto de ${currentMonthName}`}>{currentMonthName}</h2>
         <strong aria-live="polite">{loading ? 'Calculando...' : formatCurrency(monthlyTotal)}</strong>
         <Link to="/reports?report=detail" aria-label="Ver detalle de reportes del mes anterior">
           <span>Mes anterior ›</span>

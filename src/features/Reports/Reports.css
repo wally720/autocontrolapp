@@ -43,7 +43,6 @@
   height: 0.48rem;
   border-radius: 50%;
   background: var(--color-accent);
-  box-shadow: 0 0 16px rgba(94, 234, 212, 0.75);
 }
 
 .report-buttons {
@@ -53,10 +52,10 @@
   padding: 0.35rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: rgba(7, 11, 16, 0.52);
+  background: var(--color-bg);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   scrollbar-width: thin;
-  scrollbar-color: rgba(94, 234, 212, 0.45) transparent;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 
 .report-buttons button,
@@ -95,16 +94,16 @@
 
 .export-button {
   padding: 0.78rem 1rem;
-  border-color: rgba(94, 240, 163, 0.46);
+  border-color: var(--color-border-strong);
   border-radius: var(--radius-pill);
-  background: linear-gradient(135deg, rgba(94, 240, 163, 0.2), rgba(94, 234, 212, 0.12));
+  background: var(--color-surface-soft);
   color: var(--color-text);
 }
 
 .export-button:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: var(--color-success);
-  background: linear-gradient(135deg, rgba(94, 240, 163, 0.32), rgba(94, 234, 212, 0.18));
+  background: var(--color-surface-soft);
 }
 
 .export-button:disabled {
@@ -133,9 +132,9 @@
 .reports-period-summary {
   flex: 0 0 auto;
   padding: 0.65rem 0.85rem;
-  border: 1px solid rgba(125, 211, 252, 0.34);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
-  background: rgba(88, 166, 255, 0.09);
+  background: var(--color-surface-soft);
   color: var(--color-text);
   font-weight: 800;
   white-space: nowrap;
@@ -174,7 +173,7 @@
   min-height: var(--touch-target);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: rgba(7, 11, 16, 0.72);
+  background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
   padding: 0.65rem 0.8rem;
@@ -202,7 +201,7 @@
 }
 
 .reports-kpi-card--primary {
-  border-color: rgba(94, 234, 212, 0.42);
+  border-color: var(--color-border-strong);
   background: var(--color-bg-elevated);
 }
 
@@ -283,7 +282,7 @@
   align-items: flex-start;
   margin-bottom: 1rem;
   padding: 0.85rem 0.95rem;
-  border: 1px solid rgba(125, 211, 252, 0.22);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-bg-elevated);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -311,8 +310,8 @@
 }
 
 .monthly-evolution-label__pill {
-  fill: rgba(7, 11, 16, 0.82);
-  stroke: rgba(125, 211, 252, 0.42);
+  fill: var(--color-bg);
+  stroke: var(--color-border-strong);
   stroke-width: 1;
 }
 
@@ -328,7 +327,7 @@
   padding: 1.1rem;
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
-  background: rgba(7, 11, 16, 0.46);
+  background: var(--color-bg);
   color: var(--color-text-muted);
   text-align: center;
 }
@@ -368,7 +367,8 @@
 
   .reports-period-panel { padding: 12px; gap: 12px; }
   .reports-period-panel__header { gap: 4px; }
-  .reports-period-panel__header .reports-eyebrow, .reports-period-panel__header p { display: none; }
+  .reports-period-panel__header .reports-eyebrow { display: none; }
+  .reports-period-panel__header p { font-size: .8125rem; margin: 0; }
   .reports-period-summary { padding: 0; background: none; border: none; font-size: .875rem; }
   .reports-period-controls, .reports-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

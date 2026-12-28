@@ -92,7 +92,7 @@ const ExpenseForm = () => {
         <label htmlFor="amount">Monto</label>
         <div className="amount-reading">
           <span className="currency" aria-hidden="true">$</span>
-          <input id="amount" type="number" inputMode="numeric" placeholder="125000"
+          <input id="amount" type="number" inputMode="numeric" placeholder="125.000"
             required value={amount} onChange={e => setAmount(e.target.value)} />
           <FaPen className="edit" aria-hidden="true" />
         </div>
