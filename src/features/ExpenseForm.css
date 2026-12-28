@@ -75,6 +75,7 @@
     }
     @media (max-height: 750px) and (max-width: 549px) {
       .amount-block { margin-block: 4px 8px; }
+      .amount-block > label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
       .choice > span { min-height: 44px; padding-block: 2px; }
       .extra { margin-top: 0; }
       .fuel-fields { margin-top: 4px; }
