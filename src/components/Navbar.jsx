@@ -45,7 +45,7 @@ const Navbar = () => {
             <NavLink to="/" end><FaTachometerAlt aria-hidden="true" /> Gastos</NavLink>
             <NavLink to="/reports"><FaChartPie aria-hidden="true" /> Reportes</NavLink>
           </div>
-          <VehicleSwitcher />
+          <VehicleSwitcher onOpen={() => { menu.current.open = false; }} />
           <details className="nav-menu" ref={menu} onKeyDown={event => {
             if (event.key === 'Escape') {
               menu.current.open = false;

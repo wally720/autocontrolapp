@@ -6,8 +6,11 @@ import { getLocalDate } from '../utils/dateUtils';
 import { CATEGORY_FUEL, CATEGORIES } from '../utils/constants';
 import { DEFAULT_FUEL_TYPE, FUEL_TYPE_OPTIONS, getFuelTypeOption } from '../utils/fuelTypeUtils';
 import { FaPlus, FaPen } from 'react-icons/fa';
+import { FiCalendar, FiCheck, FiChevronUp, FiEdit3, FiPlus } from 'react-icons/fi';
 import PaletteSelector from '../components/PaletteSelector';
 import './ExpenseForm.css';
+
+const dateLabel = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const choices = [
   [CATEGORIES.FUEL, <svg key="fuel" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h12m-10 0V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v16M5 11h8m0 3h2a1 1 0 0 1 1 1v2a2 2 0 0 0 4 0V9l-3-3m1 1v3l2 1"/></svg>],
@@ -29,6 +32,9 @@ const ExpenseForm = () => {
   const [category, setCategory] = useState(CATEGORY_FUEL);
   const [date, setDate] = useState(getLocalDate());
   const [notes, setNotes] = useState('');
+  const [notesOpen, setNotesOpen] = useState(false);
+  const hasNotes = Boolean(notes.trim());
+  const NotesIcon = notesOpen ? FiChevronUp : hasNotes ? FiCheck : FiPlus;
   const [odometer, setOdometer] = useState('');
   const [gallons, setGallons] = useState('');
   const [fuelType, setFuelType] = useState(DEFAULT_FUEL_TYPE);
@@ -84,6 +90,7 @@ const ExpenseForm = () => {
     setCategory(CATEGORY_FUEL);
     setDate(getLocalDate());
     setNotes('');
+    setNotesOpen(false);
     setOdometer('');
     setGallons('');
     setFuelType(DEFAULT_FUEL_TYPE);
@@ -147,20 +154,33 @@ const ExpenseForm = () => {
           </div>
         )}
       </div>
-      <details className="extra" onInvalidCapture={event => { event.currentTarget.open = true; }}>
-        <summary>Fecha y notas <span>{date ? date.split('-').reverse().join('/') : 'Elegir fecha'} ⌄</span></summary>
-        <div className="extra-fields">
-          <div className="field">
-            <label htmlFor="date">Fecha</label>
-            <input id="date" type="date" required value={date} onChange={e => setDate(e.target.value)} />
-          </div>
+      <div className="expense-actions">
+        <label className="expense-action date-action" htmlFor="date">
+          <FiCalendar aria-hidden="true" />
+          <span>Fecha</span>
+          <strong aria-hidden="true">{date ? dateLabel.format(new Date(`${date}T12:00`)) : 'Elegir fecha'}</strong>
+          <input id="date" type="date" required value={date} onChange={e => setDate(e.target.value)}
+            onClick={event => {
+              if (navigator.userActivation?.isActive) event.currentTarget.showPicker?.();
+            }} />
+        </label>
+        <button className="expense-action" type="button" aria-expanded={notesOpen}
+          aria-controls="notes-panel" onClick={() => setNotesOpen(open => !open)}>
+          <FiEdit3 aria-hidden="true" />
+          <span>Notas</span>
+          <strong>{notesOpen ? 'Cerrar' : hasNotes ? 'Editar' : 'Agregar'}</strong>
+          <NotesIcon aria-hidden="true" />
+        </button>
+      </div>
+      <div id="notes-panel" hidden={!notesOpen}>
+        {notesOpen && (
           <div className="field">
             <label htmlFor="notes">Notas (opcional) · {notes.length}/500</label>
-            <textarea id="notes" maxLength={500} rows={3} placeholder="Ej: Cambio de aceite"
+            <textarea id="notes" autoFocus maxLength={500} rows={3} placeholder="Ej: Cambio de aceite"
               value={notes} onChange={e => setNotes(e.target.value)} />
           </div>
-        </div>
-      </details>
+        )}
+      </div>
       <button type="submit" className="primary">Agregar gasto <FaPlus aria-hidden="true" /></button>
     </form>
   );

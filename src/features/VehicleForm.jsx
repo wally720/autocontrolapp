@@ -59,9 +59,9 @@ export default function VehicleForm({ plate = '', profile, onSave, onCancel, bus
             />
           </label>
           <label className="vehicle-form__field">
-            <span>Marca {editing && <small>(opcional)</small>}</span>
+            <span>Marca</span>
             <input className="vehicle-form__control" maxLength={60} value={draft.brand}
-              onChange={(event) => updateField('brand', event.target.value)} required={!editing} />
+              onChange={(event) => updateField('brand', event.target.value)} required />
           </label>
           <label className="vehicle-form__field">
             <span>Línea o referencia <small>(opcional)</small></span>
@@ -89,7 +89,7 @@ export default function VehicleForm({ plate = '', profile, onSave, onCancel, bus
         </div>
 
         <fieldset className="vehicle-form__group">
-          <legend>Color <small>({editing ? 'opcional' : 'obligatorio'})</small></legend>
+          <legend>Color <small>(obligatorio)</small></legend>
           <div className="vehicle-form__palette">
             {VEHICLE_COLORS.map(({ value, label }) => (
               <button type="button" className="vehicle-form__swatch" key={value}

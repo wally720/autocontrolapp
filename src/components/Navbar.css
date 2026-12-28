@@ -47,6 +47,14 @@
 @media (max-width: 420px) {
   .navbar { gap: 4px; }
   .navbar-title { font-size: .8125rem; }
+  .navbar:has(.vehicle-switcher-container) .navbar-title {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
   .navbar-logo-placeholder { width: 24px; height: 24px; }
 }
 

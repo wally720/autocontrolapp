@@ -1,5 +1,7 @@
 // src/components/DashboardHeader.jsx
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
+import VehicleContext from '../context/VehicleContext';
+import { vehicleDisplayName } from '../features/garage';
 import { useExpenses } from '../hooks/useExpenses';
 import { formatCurrency } from '../features/ExpenseHistory';
 import { isValidDateString } from '../utils/validationUtils';
@@ -9,6 +11,9 @@ import './DashboardHeader.css';
 
 const DashboardHeader = () => {
   const { expenses, loading } = useExpenses();
+  const { selectedVehicle, vehicleDetails } = useContext(VehicleContext);
+  const profile = vehicleDetails.get(selectedVehicle)?.profile;
+  const vehicleName = vehicleDisplayName(selectedVehicle, profile);
 
   const currentMonthName = new Date().toLocaleString('es', { month: 'long', year: 'numeric' });
 
@@ -55,7 +60,17 @@ const DashboardHeader = () => {
           {loading ? '...' : formatCurrency(prevMonthlyTotal)}
         </Link>
       </div>
-      <VehicleDrawing />
+      <figure className="dashboard-header__vehicle">
+        {selectedVehicle && (
+          <figcaption>
+            <b>{vehicleName}</b>
+            {(vehicleName !== selectedVehicle || profile?.year) && (
+              <span>{[profile?.year, vehicleName !== selectedVehicle && selectedVehicle].filter(Boolean).join(' · ')}</span>
+            )}
+          </figcaption>
+        )}
+        <VehicleDrawing profile={profile} />
+      </figure>
     </section>
   );
 };

@@ -1,26 +1,86 @@
-.vehicle-switcher-container, .add-vehicle-form { display: flex; gap: 4px; align-items: center; }
+.vehicle-switcher-container {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
 .vehicle-switcher-label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-.vehicle-switcher-container :is(button, input, select) {
-  background: var(--color-bg-elevated);
-  color: var(--color-text);
+.vehicle-switcher-container > :is(button, select),
+.garage-dialog button:not(.vehicle-form__swatch) {
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  padding: .375rem .625rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 8px;
+  background: var(--color-bg-elevated);
+  color: var(--color-text);
+  font-weight: 600;
 }
-.vehicle-select { font-size: .875rem; font-weight: 600; }
-.add-vehicle-input { width: 8rem; }
-.add-vehicle-form {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  background: var(--color-bg);
-  padding: 8px;
+.vehicle-switcher-container > select { min-width: 0; font-size: .875rem; }
+.vehicle-switcher-container > button { flex: none; font-size: .875rem; }
+.vehicle-switcher-container > :is(button, select):not(:disabled):hover,
+.garage-dialog button:not(:disabled):hover { border-color: var(--color-primary); }
+
+.garage-dialog {
+  box-sizing: border-box;
+  width: min(calc(100% - 1.5rem), 39rem);
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: clamp(.875rem, 3vw, 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: min(9rem, 22dvh);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: var(--shadow-panel);
+  text-align: left;
 }
-@media (max-width: 380px) {
-  .navbar:has(.add-vehicle-section) .navbar-title { display: none; }
-  .vehicle-select { font-size: .8125rem; }
+.garage-dialog::backdrop { background: rgb(0 0 0 / .68); }
+.garage-dialog__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: 1rem;
 }
+.garage-dialog__header h2 { margin: 0; font-size: clamp(1.25rem, 5vw, 1.625rem); overflow-wrap: anywhere; }
+.garage-dialog__note { color: var(--color-text-muted); font-size: .875rem; }
+.garage-dialog__notice { margin: 0; }
+.garage-dialog__notice:not(:empty) { margin-bottom: 1rem; color: var(--color-primary); }
+.garage-list { margin: 0; padding: 0; list-style: none; }
+.garage-list__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  padding-block: .75rem;
+  border-top: 1px solid var(--color-border);
+}
+.garage-list__identity { min-width: 0; flex: 1 1 12rem; overflow-wrap: anywhere; }
+.garage-list__identity span { display: block; color: var(--color-text-muted); font-size: .875rem; }
+.garage-dialog__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.garage-dialog button.garage-dialog__primary,
+.garage-dialog .vehicle-form__actions button[type="submit"] {
+  border-color: var(--color-primary-strong);
+  background: var(--color-primary);
+  color: var(--color-bg);
+}
+.garage-dialog button:disabled { cursor: not-allowed; opacity: .65; }
+.garage-dialog__drawing { color: var(--color-primary); }
+.garage-dialog__drawing > svg { display: block; width: min(100%, 22rem); }
+.garage-dialog__details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .75rem;
+  overflow-wrap: anywhere;
+}
+.garage-dialog__details dt { color: var(--color-text-muted); font-size: .875rem; }
+.garage-dialog__details dd { margin: 0; }
+.garage-link-form { display: grid; gap: .75rem; }
+.garage-link-form :is(p, .garage-dialog__actions) { margin: 0; }
+.garage-link-form label { display: grid; gap: .375rem; max-width: 14rem; }

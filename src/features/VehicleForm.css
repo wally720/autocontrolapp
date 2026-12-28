@@ -6,6 +6,9 @@
 }
 
 .vehicle-form__preview {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
   min-height: 6rem;
   place-items: center;
@@ -19,7 +22,11 @@
 .vehicle-form__preview > svg {
   display: block;
   width: min(100%, 22rem);
-  max-height: 8rem;
+  max-height: min(8rem, 18dvh);
+}
+
+@media (max-height: 440px) {
+  .vehicle-form__preview { position: static; }
 }
 
 .vehicle-form__fields,
