@@ -11,6 +11,7 @@
  * Referencia completa: docs/seguridad/firestore-rules-hallazgos.md
  */
 
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
 import {
@@ -18,7 +19,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, getDocs, collection, query, where } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, getDocs, collection, query, where, deleteField } from 'firebase/firestore';
 
 const ALICE = 'uid_alice';
 const BOB = 'uid_bob';
@@ -30,6 +31,13 @@ const ADMIN_EMAIL = 'admin@example.com';
 
 const PLATE = 'ABC123';
 const OTHER_PLATE = 'XYZ789';
+const vehicleProfile = {
+  type: 'car', brand: 'Mazda', line: '', year: '', body: '', color: '#abc123', nickname: '',
+};
+const registration = (ownerId = BOB) => ({
+  plate: OTHER_PLATE, ownerId, authorizedUsers: [ownerId],
+  createdAt: '2026-01-01T00:00:00.000Z', profile: vehicleProfile,
+});
 
 let testEnv;
 
@@ -69,7 +77,7 @@ const seed = async (fn) => {
   });
 };
 
-const seedBaseline = () =>
+const seedBaseline = (vehicleOverrides = {}) =>
   seed(async (db) => {
     await setDoc(doc(db, 'users', ALICE), newProfile(ALICE_EMAIL, { status: 'approved', vehicles: [PLATE] }));
     await setDoc(doc(db, 'users', BOB), newProfile(BOB_EMAIL, { status: 'approved' }));
@@ -80,6 +88,7 @@ const seedBaseline = () =>
       ownerId: ALICE,
       authorizedUsers: [ALICE],
       createdAt: new Date().toISOString(),
+      ...vehicleOverrides,
     });
 
     await setDoc(doc(db, 'expenses', 'exp_alice'), {
@@ -202,17 +211,73 @@ describe('users', () => {
 // ---------------------------------------------------------------------------
 
 describe('vehicles', () => {
-  it('el alta real de VehicleSwitcher funciona', async () => {
+  it('registra una placa con ficha válida y exige ficha al registrar', async () => {
     await seedBaseline();
-    const db = asUser(BOB, BOB_EMAIL).firestore();
-    await assertSucceeds(
-      setDoc(doc(db, 'vehicles', OTHER_PLATE), {
-        plate: OTHER_PLATE,
-        ownerId: BOB,
-        authorizedUsers: [BOB],
-        createdAt: new Date().toISOString(),
-      }),
-    );
+    const ref = doc(asUser(BOB, BOB_EMAIL).firestore(), 'vehicles', OTHER_PLATE);
+    const legacyRegistration = registration();
+    delete legacyRegistration.profile;
+    await assertFails(setDoc(ref, legacyRegistration));
+    assert.equal((await getDoc(ref)).exists(), false);
+    await assertSucceeds(setDoc(ref, registration()));
+    assert.deepEqual((await getDoc(ref)).data(), registration());
+  });
+
+  it('valida los siete campos tanto al registrar como al editar', async () => {
+    await seedBaseline({ profile: vehicleProfile });
+    const car = { ...vehicleProfile, line: '🚙'.repeat(60), brand: 'á'.repeat(60), nickname: 'a'.repeat(60), year: '2026', body: 'suv' };
+    const bike = { ...vehicleProfile, type: 'motorcycle', body: 'dual' };
+    const owner = asUser(ALICE, ALICE_EMAIL).firestore();
+    const ref = doc(owner, 'vehicles', PLATE);
+    const other = doc(owner, 'vehicles', OTHER_PLATE);
+    const missingField = { ...vehicleProfile };
+    delete missingField.nickname;
+    for (const profile of [
+      null, [], missingField, { ...vehicleProfile, extra: '' },
+      { ...vehicleProfile, type: 'truck' }, { ...vehicleProfile, brand: '' },
+      { ...vehicleProfile, brand: ' \t' }, { ...vehicleProfile, brand: 'á'.repeat(61) },
+      { ...vehicleProfile, line: '🚙'.repeat(61) }, { ...vehicleProfile, line: 123 },
+      { ...vehicleProfile, nickname: 'a'.repeat(61) }, { ...vehicleProfile, nickname: null },
+      { ...vehicleProfile, year: '123' }, { ...vehicleProfile, year: '20260' },
+      { ...vehicleProfile, year: 2026 }, { ...vehicleProfile, color: '' },
+      { ...vehicleProfile, color: '#abcdef00' }, { ...vehicleProfile, color: '#ABCDE0' },
+      { ...vehicleProfile, body: 'scooter' }, { ...bike, body: 'sedan' },
+    ]) {
+      await assertFails(setDoc(other, { ...registration(ALICE), profile }));
+      assert.equal((await getDoc(other)).exists(), false);
+      await assertFails(updateDoc(ref, { profile }));
+      assert.deepEqual((await getDoc(ref)).data().profile, vehicleProfile);
+    }
+    await assertSucceeds(setDoc(other, { ...registration(ALICE), profile: bike }));
+    assert.deepEqual((await getDoc(other)).data().profile, bike);
+    await assertSucceeds(updateDoc(ref, { profile: car }));
+    assert.deepEqual((await getDoc(ref)).data().profile, car);
+  });
+
+  it('el dueño completa y edita la ficha legada sin borrarla ni tocar otros campos', async () => {
+    await seedBaseline();
+    const ref = doc(asUser(ALICE, ALICE_EMAIL).firestore(), 'vehicles', PLATE);
+    const legacy = (await getDoc(ref)).data();
+    await assertSucceeds(updateDoc(ref, { profile: vehicleProfile }));
+    assert.deepEqual((await getDoc(ref)).data(), { ...legacy, profile: vehicleProfile });
+    await assertSucceeds(updateDoc(ref, { 'profile.nickname': 'Azul' }));
+    const updated = { ...legacy, profile: { ...vehicleProfile, nickname: 'Azul' } };
+    assert.deepEqual((await getDoc(ref)).data(), updated);
+    await assertFails(updateDoc(ref, { profile: deleteField() }));
+    await assertFails(updateDoc(ref, { 'profile.nickname': 'Rojo', authorizedUsers: [ALICE, BOB] }));
+    await assertFails(updateDoc(ref, { 'profile.nickname': 'Rojo', ownerId: BOB }));
+    assert.deepEqual((await getDoc(ref)).data(), updated);
+  });
+
+  it('ni un usuario compartido ni un admin pueden editar o borrar la ficha ajena', async () => {
+    await seedBaseline({ authorizedUsers: [ALICE, BOB], profile: vehicleProfile });
+    for (const [uid, email] of [[BOB, BOB_EMAIL], [ADMIN, ADMIN_EMAIL]]) {
+      const ref = doc(asUser(uid, email).firestore(), 'vehicles', PLATE);
+      const previous = (await getDoc(ref)).data();
+      await assertFails(updateDoc(ref, { 'profile.nickname': 'Ajeno' }));
+      await assertFails(updateDoc(ref, { profile: deleteField() }));
+      await assertFails(updateDoc(ref, { ownerId: uid }));
+      assert.deepEqual((await getDoc(ref)).data(), previous);
+    }
   });
 
   it('el dueño modifica authorizedUsers', async () => {
@@ -227,16 +292,35 @@ describe('vehicles', () => {
     await assertFails(updateDoc(doc(db, 'vehicles', PLATE), { authorizedUsers: [ALICE, BOB] }));
   });
 
-  it('un admin modifica authorizedUsers', async () => {
-    await seedBaseline();
-    const db = asUser(ADMIN, ADMIN_EMAIL).firestore();
-    await assertSucceeds(updateDoc(doc(db, 'vehicles', PLATE), { authorizedUsers: [ALICE, BOB] }));
+  it('un admin modifica authorizedUsers sin cambiar la ficha', async () => {
+    await seedBaseline({ profile: vehicleProfile });
+    const ref = doc(asUser(ADMIN, ADMIN_EMAIL).firestore(), 'vehicles', PLATE);
+    const previous = (await getDoc(ref)).data();
+    const authorizedUsers = [ALICE, BOB];
+    await assertSucceeds(updateDoc(ref, { authorizedUsers }));
+    assert.deepEqual((await getDoc(ref)).data(), { ...previous, authorizedUsers });
   });
 
-  it('A1: get puntual sigue permitido -- VehicleSwitcher lo necesita', async () => {
+  it('A1: get puntual sigue permitido para vehículos legados y placas inexistentes', async () => {
     await seedBaseline();
     const db = asUser(BOB, BOB_EMAIL).firestore();
-    await assertSucceeds(getDoc(doc(db, 'vehicles', PLATE)));
+    const legacy = await assertSucceeds(getDoc(doc(db, 'vehicles', PLATE)));
+    assert.equal(legacy.exists(), true);
+    assert.equal('profile' in legacy.data(), false);
+    const missing = await assertSucceeds(getDoc(doc(db, 'vehicles', OTHER_PLATE)));
+    assert.equal(missing.exists(), false);
+  });
+
+  it('permite leer la ficha al dueño, usuarios compartidos y admin, no a terceros', async () => {
+    await seedBaseline({ authorizedUsers: [BOB], profile: vehicleProfile });
+    const outsider = asUser('uid_outsider', 'outsider@example.com').firestore();
+    await assertSucceeds(setDoc(doc(outsider, 'users', 'uid_outsider'), newProfile('outsider@example.com')));
+    await assertFails(getDoc(doc(outsider, 'vehicles', PLATE)));
+    for (const [uid, email] of [[ALICE, ALICE_EMAIL], [BOB, BOB_EMAIL], [ADMIN, ADMIN_EMAIL]]) {
+      const db = asUser(uid, email).firestore();
+      const snapshot = await assertSucceeds(getDoc(doc(db, 'vehicles', PLATE)));
+      assert.deepEqual(snapshot.data().profile, vehicleProfile);
+    }
   });
 
   it('A1 cerrado: un usuario comun NO enumera la flota', async () => {
@@ -255,12 +339,7 @@ describe('vehicles', () => {
     await seedBaseline();
     const db = asUser(BOB, BOB_EMAIL).firestore();
     await assertFails(
-      setDoc(doc(db, 'vehicles', OTHER_PLATE), {
-        plate: OTHER_PLATE,
-        ownerId: ALICE,
-        authorizedUsers: [BOB],
-        createdAt: new Date().toISOString(),
-      }),
+      setDoc(doc(db, 'vehicles', OTHER_PLATE), { ...registration(), ownerId: ALICE }),
     );
   });
 
@@ -268,12 +347,7 @@ describe('vehicles', () => {
     await seedBaseline();
     const db = asUser(BOB, BOB_EMAIL).firestore();
     await assertFails(
-      setDoc(doc(db, 'vehicles', OTHER_PLATE), {
-        plate: OTHER_PLATE,
-        ownerId: BOB,
-        authorizedUsers: [BOB, ALICE],
-        createdAt: new Date().toISOString(),
-      }),
+      setDoc(doc(db, 'vehicles', OTHER_PLATE), { ...registration(), authorizedUsers: [BOB, ALICE] }),
     );
   });
 
@@ -281,22 +355,12 @@ describe('vehicles', () => {
     await seedBaseline();
     const attacker = asUser(BOB, BOB_EMAIL).firestore();
     await assertSucceeds(
-      setDoc(doc(attacker, 'vehicles', OTHER_PLATE), {
-        plate: OTHER_PLATE,
-        ownerId: BOB,
-        authorizedUsers: [BOB],
-        createdAt: new Date().toISOString(),
-      }),
+      setDoc(doc(attacker, 'vehicles', OTHER_PLATE), registration()),
     );
     // El dueño legitimo ya no puede registrarla: create solo aplica si no existe.
     const victim = asUser(ALICE, ALICE_EMAIL).firestore();
     await assertFails(
-      setDoc(doc(victim, 'vehicles', OTHER_PLATE), {
-        plate: OTHER_PLATE,
-        ownerId: ALICE,
-        authorizedUsers: [ALICE],
-        createdAt: new Date().toISOString(),
-      }),
+      setDoc(doc(victim, 'vehicles', OTHER_PLATE), registration(ALICE)),
     );
   });
 });
@@ -462,11 +526,7 @@ describe('status', () => {
   it('C2 cerrado: un usuario blocked NO registra placas', async () => {
     await seedBlocked();
     const db = asUser(BOB, BOB_EMAIL).firestore();
-    await assertFails(
-      setDoc(doc(db, 'vehicles', OTHER_PLATE), {
-        plate: OTHER_PLATE, ownerId: BOB, authorizedUsers: [BOB], createdAt: new Date().toISOString(),
-      }),
-    );
+    await assertFails(setDoc(doc(db, 'vehicles', OTHER_PLATE), registration()));
   });
 
   it('un usuario blocked SI lee su propio perfil -- la UI se lo tiene que decir', async () => {

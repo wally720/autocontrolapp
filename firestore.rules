@@ -67,22 +67,53 @@ service cloud.firestore {
 
     // --- REGLAS PARA VEHÍCULOS (Registro Central) ---
     match /vehicles/{plate} {
-      // 'get' queda abierto porque VehicleSwitcher necesita consultar una placa
-      // concreta para saber si ya esta registrada antes de darla de alta.
-      // 'list' se separa a proposito: sin esa distincion, cualquier usuario
-      // podia enumerar la flota completa con sus ownerId y authorizedUsers.
-      allow get: if isNotBlocked();
+      function isVehicleOwner() {
+        return isNotBlocked() && resource.data.ownerId == request.auth.uid;
+      }
+
+      function changedVehicleFields() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      function shortProfileText(value) {
+        // Contar caracteres Unicode, como normalizeVehicleProfile en el cliente.
+        return value is string && value.matches('(?s).{0,60}');
+      }
+
+      function validVehicleProfile(profile) {
+        let fields = ['type', 'brand', 'line', 'year', 'body', 'color', 'nickname'];
+        return profile is map && profile.keys().hasAll(fields) && profile.keys().hasOnly(fields)
+          && profile.type in ['car', 'motorcycle']
+          && shortProfileText(profile.brand) && profile.brand.matches('(?s).*[^\\s\\p{Z}\\x0B\\x{FEFF}].*')
+          && shortProfileText(profile.line)
+          && profile.year is string && (profile.year == '' || profile.year.matches('[0-9]{4}'))
+          && (profile.body == ''
+            || (profile.type == 'car' && profile.body in ['sedan', 'hatchback', 'suv', 'pickup', 'sport', 'van'])
+            || (profile.type == 'motorcycle' && profile.body in ['sport', 'naked', 'scooter', 'dual', 'touring', 'cruiser']))
+          && profile.color is string && profile.color.matches('#[0-9a-f]{6}')
+          && shortProfileText(profile.nickname);
+      }
+
+      // El alta consulta placas inexistentes o legadas, pero una ficha es privada.
+      allow get: if isNotBlocked() && (
+        !exists(/databases/$(database)/documents/vehicles/$(plate)) ||
+        !('profile' in resource.data) ||
+        isAdmin() || resource.data.ownerId == request.auth.uid ||
+        request.auth.uid in resource.data.authorizedUsers
+      );
       allow list: if isAdmin();
 
-      // El alta la hace el cliente (VehicleSwitcher), asi que se fuerza que
-      // el creador sea el dueño y el unico autorizado inicial. Sin esto,
-      // cualquiera podia registrar una placa a nombre de otro.
+      // El creador sigue siendo el dueño y el único autorizado inicial.
       allow create: if isNotBlocked()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.authorizedUsers.hasOnly([request.auth.uid])
-        && request.resource.data.authorizedUsers.size() == 1;
-      // Solo el dueño (ownerId) o un Admin pueden modificar quién tiene acceso (authorizedUsers)
-      allow update: if request.auth != null && ((resource.data.ownerId == request.auth.uid && isNotBlocked()) || isAdmin());
+        && request.resource.data.authorizedUsers.size() == 1
+        && validVehicleProfile(request.resource.data.get('profile', null));
+
+      // La edición de la ficha no puede mezclarse con la gestión de acceso.
+      allow update: if isVehicleOwner() && changedVehicleFields().hasOnly(['profile'])
+        && validVehicleProfile(request.resource.data.get('profile', null));
+      allow update: if changedVehicleFields().hasOnly(['authorizedUsers']) && (isVehicleOwner() || isAdmin());
     }
 
 
