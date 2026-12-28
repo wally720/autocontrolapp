@@ -20,6 +20,27 @@ test('selects a distinct painted silhouette for every supported body and type', 
   }
 });
 
+test('each profile supplies visible lamp, panel and wheel geometry on the shared ground line', () => {
+  for (const [type, options] of Object.entries(bodies)) {
+    for (const body of options) {
+      const label = `${type}/${body}`;
+      const { shape } = selectVehicleDrawing({ type, body });
+      assert.equal(shape.kind, type, label);
+      for (const path of [shape.lamps?.front, shape.lamps?.rear, shape.detail, shape.reflection]) {
+        assert.match(path ?? '', /^M/, label);
+      }
+      assert.equal(shape.wheels.length, 2, label);
+      const [rear, front] = shape.wheels;
+      assert.ok(rear < front, label);
+      for (const x of shape.wheels) {
+        assert.ok(shape.wheelRadius >= 20 && shape.wheelRadius <= 35, label);
+        assert.ok(x - shape.wheelRadius > 0 && x + shape.wheelRadius < 440, label);
+        assert.equal(shape.wheelY + shape.wheelRadius, 152, label);
+      }
+    }
+  }
+});
+
 test('preserves the legacy car for absent profiles and unspecified car bodies', () => {
   assert.deepEqual(selectVehicleDrawing(), { shape: null, paint: undefined });
   assert.deepEqual(selectVehicleDrawing(null), { shape: null, paint: undefined });
