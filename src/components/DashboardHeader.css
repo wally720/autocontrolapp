@@ -1,37 +1,84 @@
 .dashboard-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-areas: "spend vehicle" "metrics metrics";
   align-items: center;
-  gap: 8px;
+  gap: 8px 12px;
   background: var(--color-bg-elevated);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: 16px 0 0 16px;
+  padding: 12px;
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
-.dashboard-header > div { padding-bottom: 8px; overflow-wrap: anywhere; }
+
+.dashboard-header__spend { grid-area: spend; overflow-wrap: anywhere; }
 .dashboard-header h2 { color: var(--color-text-muted); margin: 0; font-weight: 400; font-size: .8125rem; }
+.dashboard-header h2::first-letter { text-transform: uppercase; }
 .dashboard-header strong { display: block; font-size: clamp(1.4rem, 4vw, 2.75rem); letter-spacing: -.035em; line-height: 1.15; margin: 4px 0 8px; }
 .dashboard-header a { display: grid; align-content: center; width: fit-content; min-height: 44px; font-size: .875rem; text-decoration: none; }
 .dashboard-header a span { font-size: .75rem; color: var(--color-text-muted); }
 .dashboard-header a:hover span { color: var(--color-accent); }
-.dashboard-header__vehicle { width: min(100%, 440px); margin: 0; justify-self: end; align-self: end; }
-.dashboard-header__vehicle figcaption { display: grid; padding-inline: 4px 12px; text-align: right; overflow-wrap: anywhere; }
-.dashboard-header__vehicle figcaption b { font-size: clamp(.875rem, 2vw, 1.25rem); }
+
+.dashboard-header__vehicle {
+  grid-area: vehicle;
+  display: grid;
+  justify-items: end;
+  align-content: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.dashboard-header__vehicle figcaption { display: grid; gap: 2px; text-align: right; overflow-wrap: anywhere; }
+.dashboard-header__vehicle figcaption b { font-size: clamp(.875rem, 2vw, 1.25rem); line-height: 1.2; }
 .dashboard-header__vehicle figcaption span { font-size: .75rem; color: var(--color-text-muted); }
-.dashboard-header .car { display: block; width: 100%; color: var(--color-primary); }
+.dashboard-header .car { display: block; width: min(100%, 300px); height: auto; color: var(--color-primary); }
+
+.dashboard-header__metrics {
+  grid-area: metrics;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.dashboard-header__metrics dt { color: var(--color-text-muted); font-size: .75rem; }
+.dashboard-header__metrics dd { margin: 2px 0 0; font-weight: 600; font-size: .875rem; }
+
 .dashboard-layout { display: grid; gap: 24px; margin-top: 24px; text-align: left; }
 .dashboard-layout > * { min-width: 0; }
+
 @media (max-height: 750px) and (max-width: 549px) {
-  .dashboard-header { padding: 8px 0 0 8px; }
   .dashboard-header strong { margin: 0; }
-  .dashboard-header > div { padding-bottom: 0; }
   .dashboard-header a { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: center; font-size: .75rem; }
   .dashboard-layout { margin-top: 8px; }
 }
+
+@media (min-width: 620px) {
+  .dashboard-header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .82fr) minmax(0, 1.18fr);
+    grid-template-areas: "spend metrics vehicle";
+    padding: 14px 20px;
+  }
+
+  .dashboard-header__metrics {
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 0;
+    border-left: 1px solid var(--color-border);
+    padding: 0 0 0 clamp(16px, 3vw, 44px);
+    gap: 16px;
+  }
+
+  .dashboard-header__metrics dd { font-size: clamp(1rem, 1.6vw, 1.25rem); }
+  .dashboard-header__vehicle { justify-items: center; gap: 0; }
+  .dashboard-header__vehicle figcaption { text-align: center; }
+  .dashboard-header .car { width: min(100%, 360px); }
+}
+
 @media (min-width: 820px) {
-  .dashboard-header { padding: 16px 24px 0; }
+  .dashboard-header { padding-inline: 24px; column-gap: 24px; }
   .dashboard-layout { grid-template-columns: minmax(0, 1.27fr) minmax(0, 1fr); gap: 32px; margin-top: 32px; }
 }
-.dashboard-header h2::first-letter { text-transform: uppercase; }

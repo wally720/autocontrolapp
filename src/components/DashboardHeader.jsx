@@ -7,13 +7,25 @@ import { formatCurrency } from '../features/ExpenseHistory';
 import { isValidDateString } from '../utils/validationUtils';
 import { Link } from 'react-router-dom';
 import VehicleDrawing from './VehicleDrawing';
+import { getDashboardMetricDisplays } from './dashboardMetrics';
 import './DashboardHeader.css';
 
-const DashboardHeader = () => {
-  const { expenses, loading } = useExpenses();
-  const { selectedVehicle, vehicleDetails } = useContext(VehicleContext);
-  const profile = vehicleDetails.get(selectedVehicle)?.profile;
-  const vehicleName = vehicleDisplayName(selectedVehicle, profile);
+export const DashboardHeaderView = ({ expenses, loading, selectedVehicle, profile }) => {
+  const vehicleName = selectedVehicle ? vehicleDisplayName(selectedVehicle, profile) : 'Sin vehículo seleccionado';
+  const model = [profile?.brand, profile?.line].filter(Boolean).join(' ');
+  const seen = new Set([vehicleName.trim().toLowerCase()]);
+  const vehicleDetails = [model, profile?.year, selectedVehicle].filter((detail) => {
+    if (!detail) return false;
+    const key = String(detail).trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).join(' · ');
+
+  const { odometer, efficiency } = useMemo(
+    () => getDashboardMetricDisplays(expenses, loading),
+    [expenses, loading]
+  );
 
   const currentMonthName = new Date().toLocaleString('es', { month: 'long', year: 'numeric' });
 
@@ -52,7 +64,7 @@ const DashboardHeader = () => {
 
   return (
     <section className="dashboard-header" aria-labelledby="dashboard-header-title">
-      <div>
+      <div className="dashboard-header__spend">
         <h2 id="dashboard-header-title" aria-label={`Gasto de ${currentMonthName}`}>{currentMonthName}</h2>
         <strong aria-live="polite">{loading ? 'Calculando...' : formatCurrency(monthlyTotal)}</strong>
         <Link to="/reports?report=detail" aria-label="Ver detalle de reportes del mes anterior">
@@ -61,18 +73,32 @@ const DashboardHeader = () => {
         </Link>
       </div>
       <figure className="dashboard-header__vehicle">
-        {selectedVehicle && (
-          <figcaption>
-            <b>{vehicleName}</b>
-            {(vehicleName !== selectedVehicle || profile?.year) && (
-              <span>{[profile?.year, vehicleName !== selectedVehicle && selectedVehicle].filter(Boolean).join(' · ')}</span>
-            )}
-          </figcaption>
-        )}
+        <figcaption>
+          <b>{vehicleName}</b>
+          {selectedVehicle && vehicleDetails && <span>{vehicleDetails}</span>}
+        </figcaption>
         <VehicleDrawing profile={profile} />
       </figure>
+      <dl className="dashboard-header__metrics" aria-live="polite">
+        <div>
+          <dt>Último kilometraje</dt>
+          <dd>{odometer}</dd>
+        </div>
+        <div>
+          <dt>Rendimiento promedio</dt>
+          <dd>{efficiency}</dd>
+        </div>
+      </dl>
     </section>
   );
+};
+
+const DashboardHeader = () => {
+  const { expenses, loading } = useExpenses();
+  const { selectedVehicle, vehicleDetails } = useContext(VehicleContext);
+  const profile = vehicleDetails.get(selectedVehicle)?.profile;
+
+  return <DashboardHeaderView {...{ expenses, loading, selectedVehicle, profile }} />;
 };
 
 export default DashboardHeader;
